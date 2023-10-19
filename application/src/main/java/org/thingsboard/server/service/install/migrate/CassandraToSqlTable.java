@@ -22,7 +22,7 @@ import com.datastax.oss.driver.api.core.cql.Statement;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.internal.util.JdbcExceptionHelper;
-import org.postgresql.util.PSQLException;
+
 import org.thingsboard.server.common.data.UUIDConverter;
 import org.thingsboard.server.dao.cassandra.guava.GuavaSession;
 
@@ -260,9 +260,9 @@ public class CassandraToSqlTable {
                         "27",	// "triggered data change violation"
                         "44"	// "with check option violation"
                 ).contains(sqlStateClassCode)) {
-                    if (ex instanceof PSQLException) {
-                        return Optional.of(((PSQLException)ex).getServerErrorMessage().getConstraint());
-                    }
+//                    if (ex instanceof PSQLException) {
+//                        return Optional.of(((PSQLException)ex).getServerErrorMessage().getConstraint());
+//                    }
                 }
             }
         }

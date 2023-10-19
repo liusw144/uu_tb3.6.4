@@ -39,7 +39,10 @@ public class SqlPartitioningRepository {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private static final String SELECT_PARTITIONS_STMT = "SELECT tablename from pg_tables WHERE schemaname = 'public' and tablename like concat(?, '_%')";
+    //private static final String SELECT_PARTITIONS_STMT = "SELECT tablename from pg_tables WHERE schemaname = 'public' and tablename like concat(?, '_%')";
+
+    //TODO：将来使用SELECT DATABASE(); 获取连接库名称 即 TABLE_SCHEMA参数的值
+    private static final String SELECT_PARTITIONS_STMT = "SELECT PARTITION_NAME as tablename FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA='thingsboard2' AND TABLE_NAME = ?";
 
     private static final int PSQL_VERSION_14 = 140000;
     private volatile Integer currentServerVersion;
@@ -109,6 +112,7 @@ public class SqlPartitioningRepository {
         if (cachedPartitions != null) cachedPartitions.remove(partitionTs);
 
         String tablePartition = table + "_" + partitionTs;
+        //TODO 删除分区语法调整 保证安全先移除分区+再删除分区
         String detachPsqlStmtStr = "ALTER TABLE " + table + " DETACH PARTITION " + tablePartition;
 
         // hotfix of ERROR: partition "integration_debug_event_1678323600000" already pending detach in partitioned table "public.integration_debug_event"
@@ -118,9 +122,14 @@ public class SqlPartitioningRepository {
         // }
 
         String dropStmtStr = "DROP TABLE " + tablePartition;
+        String truncateStmtStr = "TRUNCATE PARTITION " + tablePartition;
+
+//        --删除名为p1的分区中的数据，保留分区定义
+//        TRUNCATE PARTITION p1;
         try {
-            jdbcTemplate.execute(detachPsqlStmtStr);
-            jdbcTemplate.execute(dropStmtStr);
+//            jdbcTemplate.execute(detachPsqlStmtStr);
+//            jdbcTemplate.execute(dropStmtStr);
+            jdbcTemplate.execute(truncateStmtStr);
             return true;
         } catch (DataAccessException e) {
             log.error("[{}] Error occurred trying to detach and drop the partition {} ", table, partitionTs, e);
@@ -135,6 +144,7 @@ public class SqlPartitioningRepository {
     public List<Long> fetchPartitions(String table) {
         List<Long> partitions = new ArrayList<>();
         List<String> partitionsTables = jdbcTemplate.queryForList(SELECT_PARTITIONS_STMT, String.class, table);
+        log.info("fetchPartitions methods params:{},handle sql:{},return partitionsTables:{}", table,SELECT_PARTITIONS_STMT,partitionsTables );
         for (String partitionTableName : partitionsTables) {
             String partitionTsStr = partitionTableName.substring(table.length() + 1);
             try {

@@ -18,6 +18,7 @@ package org.thingsboard.server.dao.model.sql;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.event.RuleNodeDebugEvent;
 import org.thingsboard.server.common.data.id.EntityIdFactory;
 import org.thingsboard.server.common.data.id.TenantId;
@@ -50,10 +51,12 @@ public class RuleNodeDebugEventEntity extends EventEntity<RuleNodeDebugEvent> im
     @Column(name = EVENT_TYPE_COLUMN_NAME)
     private String eventType;
     @Column(name = EVENT_ENTITY_ID_COLUMN_NAME)
+    @Type(type = "uuid-char")
     private UUID eventEntityId;
     @Column(name = EVENT_ENTITY_TYPE_COLUMN_NAME)
     private String eventEntityType;
     @Column(name = EVENT_MSG_ID_COLUMN_NAME)
+    @Type(type = "uuid-char")
     private UUID msgId;
     @Column(name = EVENT_MSG_TYPE_COLUMN_NAME)
     private String msgType;

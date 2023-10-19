@@ -17,6 +17,7 @@ package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.id.OAuth2MobileId;
 import org.thingsboard.server.common.data.id.OAuth2ParamsId;
 import org.thingsboard.server.common.data.oauth2.OAuth2Mobile;
@@ -35,6 +36,7 @@ import java.util.UUID;
 public class OAuth2MobileEntity extends BaseSqlEntity<OAuth2Mobile> {
 
     @Column(name = ModelConstants.OAUTH2_PARAMS_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID oauth2ParamsId;
 
     @Column(name = ModelConstants.OAUTH2_PKG_NAME_PROPERTY)

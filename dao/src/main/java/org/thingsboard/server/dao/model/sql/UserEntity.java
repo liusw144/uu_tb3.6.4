@@ -47,9 +47,11 @@ import java.util.UUID;
 public class UserEntity extends BaseSqlEntity<User> {
 
     @Column(name = ModelConstants.USER_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.USER_CUSTOMER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     @Enumerated(EnumType.STRING)

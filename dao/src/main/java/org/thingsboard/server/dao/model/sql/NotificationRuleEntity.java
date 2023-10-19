@@ -45,6 +45,7 @@ import java.util.UUID;
 public class NotificationRuleEntity extends BaseSqlEntity<NotificationRule> {
 
     @Column(name = ModelConstants.TENANT_ID_PROPERTY, nullable = false)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.NAME_PROPERTY, nullable = false)
@@ -54,6 +55,7 @@ public class NotificationRuleEntity extends BaseSqlEntity<NotificationRule> {
     private boolean enabled;
 
     @Column(name = ModelConstants.NOTIFICATION_RULE_TEMPLATE_ID_PROPERTY, nullable = false)
+    @Type(type = "uuid-char")
     private UUID templateId;
 
     @Enumerated(EnumType.STRING)
@@ -73,6 +75,7 @@ public class NotificationRuleEntity extends BaseSqlEntity<NotificationRule> {
     private JsonNode additionalConfig;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID externalId;
 
     public NotificationRuleEntity() {}

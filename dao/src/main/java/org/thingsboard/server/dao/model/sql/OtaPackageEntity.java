@@ -63,9 +63,11 @@ import static org.thingsboard.server.dao.model.ModelConstants.SEARCH_TEXT_PROPER
 public class OtaPackageEntity extends BaseSqlEntity<OtaPackage> {
 
     @Column(name = OTA_PACKAGE_TENANT_ID_COLUMN)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = OTA_PACKAGE_DEVICE_PROFILE_ID_COLUMN)
+    @Type(type = "uuid-char")
     private UUID deviceProfileId;
 
     @Enumerated(EnumType.STRING)

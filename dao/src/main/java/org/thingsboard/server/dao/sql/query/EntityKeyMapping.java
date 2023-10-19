@@ -181,7 +181,7 @@ public class EntityKeyMapping {
                 String alias = getEntityFieldAlias(filterType, entityType);
                 if (existingEntityFields.contains(alias)) {
                     String column = entityFieldColumnMap.get(alias);
-                    return String.format("cast(e.%s as varchar) as %s", column, getValueAlias());
+                    return String.format("cast(e.%s as char) as %s", column, getValueAlias());
                 } else {
                     return String.format("'' as %s", getValueAlias());
                 }
@@ -256,7 +256,7 @@ public class EntityKeyMapping {
         }
         if (entityKey.getType().equals(EntityKeyType.TIME_SERIES)) {
             String join = (hasFilter() && hasFilterValues(ctx)) ? "inner join" : "left join";
-            return String.format("%s ts_kv_latest %s ON %s.entity_id=entities.id AND %s.key = (select key_id from ts_kv_dictionary where key = :%s_key_id) %s",
+            return String.format("%s ts_kv_latest %s ON %s.entity_id=entities.id AND %s.key = (select key_id from ts_kv_dictionary where `key` = :%s_key_id) %s",
                     join, alias, alias, alias, alias, filterQuery);
         } else {
             String query;
@@ -432,18 +432,18 @@ public class EntityKeyMapping {
         String attrValAlias = getValueAlias();
         String attrTsAlias = getTsAlias();
         String attrValSelection =
-                String.format("(coalesce(cast(%s.bool_v as varchar), '') || " +
-                        "coalesce(%s.str_v, '') || " +
-                        "coalesce(cast(%s.long_v as varchar), '') || " +
-                        "coalesce(cast(%s.dbl_v as varchar), '') || " +
-                        "coalesce(cast(%s.json_v as varchar), '')) as %s", alias, alias, alias, alias, alias, attrValAlias);
+                String.format("(ifnull(cast(%s.bool_v as char), '') || " +
+                        "ifnull(%s.str_v, '') || " +
+                        "ifnull(cast(%s.long_v as char), '') || " +
+                        "ifnull(cast(%s.dbl_v as char), '') || " +
+                        "ifnull(cast(%s.json_v as char), '')) as %s", alias, alias, alias, alias, alias, attrValAlias);
         String attrTsSelection = String.format("%s.%s as %s", alias, attr ? "last_update_ts" : "ts", attrTsAlias);
         if (this.isSortOrder) {
             String attrNumAlias = getSortOrderNumAlias();
             String attrVarcharAlias = getSortOrderStrAlias();
             String attrSortOrderSelection =
-                    String.format("coalesce(%s.dbl_v, cast(%s.long_v as double precision), (case when %s.bool_v then 1 else 0 end)) %s," +
-                            "coalesce(%s.str_v, cast(%s.json_v as varchar), '') %s", alias, alias, alias, attrNumAlias, alias, alias, attrVarcharAlias);
+                    String.format("ifnull(%s.dbl_v, cast(%s.long_v as double precision), (case when %s.bool_v then 1 else 0 end)) %s," +
+                            "ifnull(%s.str_v, cast(%s.json_v as char), '') %s", alias, alias, alias, attrNumAlias, alias, alias, attrVarcharAlias);
             return String.join(", ", attrValSelection, attrTsSelection, attrSortOrderSelection);
         } else {
             return String.join(", ", attrValSelection, attrTsSelection);

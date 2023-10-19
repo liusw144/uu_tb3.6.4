@@ -30,7 +30,7 @@ import java.util.UUID;
 
 @Slf4j
 public class QueryContext implements SqlParameterSource {
-    private static final PostgresUUIDType UUID_TYPE = new PostgresUUIDType();
+    private static final PostgresUUIDType UUID_TYPE = new PostgresUUIDType();//
 
     private final QuerySecurityContext securityCtx;
     private final StringBuilder query;
@@ -90,8 +90,12 @@ public class QueryContext implements SqlParameterSource {
         return params.keySet().toArray(new String[]{});
     }
 
+//    public void addUuidParameter(String name, UUID value) {
+//        addParameter(name, value, UUID_TYPE.sqlType(), UUID_TYPE.getName());
+//    }
+
     public void addUuidParameter(String name, UUID value) {
-        addParameter(name, value, UUID_TYPE.sqlType(), UUID_TYPE.getName());
+        addParameter(name, value, Types.VARCHAR, "UUID");
     }
 
     public void addStringParameter(String name, String value) {

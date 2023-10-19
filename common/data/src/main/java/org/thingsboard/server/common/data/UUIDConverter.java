@@ -29,6 +29,10 @@ public class UUIDConverter {
                 + src.substring(0, 3) + "-" + src.substring(15, 19) + "-" + src.substring(19));
     }
 
+    public static UUID fromUUIDStr(String src) {
+        return UUID.fromString(src);
+    }
+
     public static String fromTimeUUID(UUID src) {
         if (src.version() != 1) {
             throw new IllegalArgumentException("Only Time-Based UUID (Version 1) is supported!");

@@ -49,9 +49,11 @@ import java.util.UUID;
 public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEntity<T> {
 
     @Column(name = ModelConstants.DEVICE_TENANT_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.DEVICE_CUSTOMER_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     @Column(name = ModelConstants.DEVICE_TYPE_PROPERTY)
@@ -68,12 +70,15 @@ public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEnti
     private JsonNode additionalInfo;
 
     @Column(name = ModelConstants.DEVICE_DEVICE_PROFILE_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID deviceProfileId;
 
     @Column(name = ModelConstants.DEVICE_FIRMWARE_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID firmwareId;
 
     @Column(name = ModelConstants.DEVICE_SOFTWARE_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID softwareId;
 
     @Type(type = "jsonb")
@@ -81,6 +86,7 @@ public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEnti
     private JsonNode deviceData;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID externalId;
 
     public AbstractDeviceEntity() {

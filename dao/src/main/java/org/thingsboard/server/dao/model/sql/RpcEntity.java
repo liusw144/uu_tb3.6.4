@@ -53,9 +53,11 @@ import static org.thingsboard.server.dao.model.ModelConstants.RPC_TENANT_ID_COLU
 public class RpcEntity extends BaseSqlEntity<Rpc> implements BaseEntity<Rpc> {
 
     @Column(name = RPC_TENANT_ID_COLUMN)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = RPC_DEVICE_ID)
+    @Type(type = "uuid-char")
     private UUID deviceId;
 
     @Column(name = RPC_EXPIRATION_TIME)

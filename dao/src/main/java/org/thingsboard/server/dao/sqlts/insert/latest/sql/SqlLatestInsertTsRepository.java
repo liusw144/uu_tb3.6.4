@@ -44,16 +44,24 @@ public class SqlLatestInsertTsRepository extends AbstractInsertRepository implem
     private Boolean updateByLatestTs;
 
     private static final String BATCH_UPDATE =
-            "UPDATE ts_kv_latest SET ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json) WHERE entity_id = ? AND key = ?";
+            "UPDATE ts_kv_latest SET ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json) WHERE entity_id = ? AND `key` = ?";
 
-    private static final String INSERT_OR_UPDATE =
-            "INSERT INTO ts_kv_latest (entity_id, key, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json)) " +
-                    "ON CONFLICT (entity_id, key) DO UPDATE SET ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json)";
+//    private static final String INSERT_OR_UPDATE =
+//            "INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json)) " +
+//                    "ON CONFLICT (entity_id, key) DO UPDATE SET ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json)";
+
+        private static final String INSERT_OR_UPDATE =
+            "REPLACE INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json))";
+//        private static final String INSERT_OR_UPDATE =
+//            "INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json)) " +
+//                    "ON DUPLICATE KEY UPDATE ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json)";
+
 
     private static final String BATCH_UPDATE_BY_LATEST_TS = BATCH_UPDATE + " AND ts_kv_latest.ts <= ?";
 
-    private static final String INSERT_OR_UPDATE_BY_LATEST_TS = INSERT_OR_UPDATE + " WHERE ts_kv_latest.ts <= ?";
-
+//    private static final String INSERT_OR_UPDATE_BY_LATEST_TS = INSERT_OR_UPDATE + " WHERE ts_kv_latest.ts <= ?";
+    //改用存储过程ts_kv_latest_insert_or_update_by_latest_ts实现
+    private static final String INSERT_OR_UPDATE_BY_LATEST_TS = " call ts_kv_latest_insert_or_update_by_latest_ts(?,?,?,?,?,?,?,?)";
     @Override
     public void saveOrUpdate(List<TsKvLatestEntity> entities) {
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
@@ -90,7 +98,7 @@ public class SqlLatestInsertTsRepository extends AbstractInsertRepository implem
 
                         ps.setString(6, replaceNullChars(tsKvLatestEntity.getJsonValue()));
 
-                        ps.setObject(7, tsKvLatestEntity.getEntityId());
+                        ps.setString(7, tsKvLatestEntity.getEntityId()+"");
                         ps.setInt(8, tsKvLatestEntity.getKey());
                         if (updateByLatestTs) {
                             ps.setLong(9, tsKvLatestEntity.getTs());
@@ -121,44 +129,44 @@ public class SqlLatestInsertTsRepository extends AbstractInsertRepository implem
                     @Override
                     public void setValues(PreparedStatement ps, int i) throws SQLException {
                         TsKvLatestEntity tsKvLatestEntity = insertEntities.get(i);
-                        ps.setObject(1, tsKvLatestEntity.getEntityId());
+                        ps.setString(1, tsKvLatestEntity.getEntityId()+"");
                         ps.setInt(2, tsKvLatestEntity.getKey());
 
                         ps.setLong(3, tsKvLatestEntity.getTs());
-                        ps.setLong(9, tsKvLatestEntity.getTs());
+//                        ps.setLong(9, tsKvLatestEntity.getTs());
                         if (updateByLatestTs) {
-                            ps.setLong(15, tsKvLatestEntity.getTs());
+                            ps.setLong(3, tsKvLatestEntity.getTs());
                         }
 
                         if (tsKvLatestEntity.getBooleanValue() != null) {
                             ps.setBoolean(4, tsKvLatestEntity.getBooleanValue());
-                            ps.setBoolean(10, tsKvLatestEntity.getBooleanValue());
+//                            ps.setBoolean(10, tsKvLatestEntity.getBooleanValue());
                         } else {
                             ps.setNull(4, Types.BOOLEAN);
-                            ps.setNull(10, Types.BOOLEAN);
+//                            ps.setNull(10, Types.BOOLEAN);
                         }
 
                         ps.setString(5, replaceNullChars(tsKvLatestEntity.getStrValue()));
-                        ps.setString(11, replaceNullChars(tsKvLatestEntity.getStrValue()));
+//                        ps.setString(11, replaceNullChars(tsKvLatestEntity.getStrValue()));
 
                         if (tsKvLatestEntity.getLongValue() != null) {
                             ps.setLong(6, tsKvLatestEntity.getLongValue());
-                            ps.setLong(12, tsKvLatestEntity.getLongValue());
+//                            ps.setLong(12, tsKvLatestEntity.getLongValue());
                         } else {
                             ps.setNull(6, Types.BIGINT);
-                            ps.setNull(12, Types.BIGINT);
+//                            ps.setNull(12, Types.BIGINT);
                         }
 
                         if (tsKvLatestEntity.getDoubleValue() != null) {
                             ps.setDouble(7, tsKvLatestEntity.getDoubleValue());
-                            ps.setDouble(13, tsKvLatestEntity.getDoubleValue());
+//                            ps.setDouble(13, tsKvLatestEntity.getDoubleValue());
                         } else {
                             ps.setNull(7, Types.DOUBLE);
-                            ps.setNull(13, Types.DOUBLE);
+//                            ps.setNull(13, Types.DOUBLE);
                         }
 
                         ps.setString(8, replaceNullChars(tsKvLatestEntity.getJsonValue()));
-                        ps.setString(14, replaceNullChars(tsKvLatestEntity.getJsonValue()));
+//                        ps.setString(14, replaceNullChars(tsKvLatestEntity.getJsonValue()));
                     }
 
                     @Override

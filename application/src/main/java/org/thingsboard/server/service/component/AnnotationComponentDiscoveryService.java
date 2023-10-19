@@ -94,7 +94,7 @@ public class AnnotationComponentDiscoveryService implements ComponentDiscoverySe
             }
         }
         if (!isInstall()) {
-            discoverComponents();
+            //discoverComponents();
         }
     }
 

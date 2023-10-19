@@ -52,6 +52,7 @@ import java.util.stream.Collectors;
 public class OAuth2RegistrationEntity extends BaseSqlEntity<OAuth2Registration> {
 
     @Column(name = ModelConstants.OAUTH2_PARAMS_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID oauth2ParamsId;
     @Column(name = ModelConstants.OAUTH2_CLIENT_ID_PROPERTY)
     private String clientId;

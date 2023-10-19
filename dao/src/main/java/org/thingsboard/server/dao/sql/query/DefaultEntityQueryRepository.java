@@ -228,7 +228,7 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
     private static final String SELECT_RELATED_PARENT_ID = "entity.parent_id AS parent_id";
 
     private static final String SELECT_API_USAGE_STATE = "(select aus.id, aus.created_time, aus.tenant_id, aus.entity_id, " +
-            "coalesce((select title from tenant where id = aus.entity_id), (select title from customer where id = aus.entity_id)) as name " +
+            "ifnull((select title from tenant where id = aus.entity_id), (select title from customer where id = aus.entity_id)) as name " +
             "from api_usage_state as aus)";
 
     static {

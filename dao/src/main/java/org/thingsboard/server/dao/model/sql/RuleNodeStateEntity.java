@@ -17,6 +17,7 @@ package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.hibernate.annotations.Type;
 import org.hibernate.annotations.TypeDef;
 import org.thingsboard.server.common.data.id.EntityIdFactory;
 import org.thingsboard.server.common.data.id.RuleNodeId;
@@ -40,12 +41,14 @@ import java.util.UUID;
 public class RuleNodeStateEntity extends BaseSqlEntity<RuleNodeState> {
 
     @Column(name = ModelConstants.RULE_NODE_STATE_NODE_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID ruleNodeId;
 
     @Column(name = ModelConstants.RULE_NODE_STATE_ENTITY_TYPE_PROPERTY)
     private String entityType;
 
     @Column(name = ModelConstants.RULE_NODE_STATE_ENTITY_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID entityId;
 
     @Column(name = ModelConstants.RULE_NODE_STATE_DATA_PROPERTY)

@@ -45,6 +45,7 @@ public class UserSettingsEntity implements ToData<UserSettings> {
 
     @Id
     @Column(name = ModelConstants.USER_SETTINGS_USER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID userId;
     @Id
     @Column(name = ModelConstants.USER_SETTINGS_TYPE_PROPERTY)

@@ -34,13 +34,18 @@ import java.util.List;
 @Transactional
 public class SqlRelationInsertRepository implements RelationInsertRepository {
 
-    private static final String INSERT_ON_CONFLICT_DO_UPDATE_JPA = "INSERT INTO relation (from_id, from_type, to_id, to_type, relation_type_group, relation_type, additional_info)" +
-            " VALUES (:fromId, :fromType, :toId, :toType, :relationTypeGroup, :relationType, :additionalInfo) " +
-            "ON CONFLICT (from_id, from_type, relation_type_group, relation_type, to_id, to_type) DO UPDATE SET additional_info = :additionalInfo returning *";
+//    private static final String INSERT_ON_CONFLICT_DO_UPDATE_JPA = "INSERT INTO relation (from_id, from_type, to_id, to_type, relation_type_group, relation_type, additional_info)" +
+//            " VALUES (:fromId, :fromType, :toId, :toType, :relationTypeGroup, :relationType, :additionalInfo) " +
+//            "ON CONFLICT (from_id, from_type, relation_type_group, relation_type, to_id, to_type) DO UPDATE SET additional_info = :additionalInfo returning *";
+    private static final String INSERT_ON_CONFLICT_DO_UPDATE_JPA = "REPLACE INTO relation (from_id, from_type, to_id, to_type, relation_type_group, relation_type, additional_info)" +
+            " VALUES (:fromId, :fromType, :toId, :toType, :relationTypeGroup, :relationType, :additionalInfo) ";
 
-    private static final String INSERT_ON_CONFLICT_DO_UPDATE_JDBC = "INSERT INTO relation (from_id, from_type, to_id, to_type, relation_type_group, relation_type, additional_info)" +
-            " VALUES (?, ?, ?, ?, ?, ?, ?) " +
-            "ON CONFLICT (from_id, from_type, relation_type_group, relation_type, to_id, to_type) DO UPDATE SET additional_info = ?";
+//    private static final String INSERT_ON_CONFLICT_DO_UPDATE_JDBC = "INSERT INTO relation (from_id, from_type, to_id, to_type, relation_type_group, relation_type, additional_info)" +
+//            " VALUES (?, ?, ?, ?, ?, ?, ?) " +
+//            "ON CONFLICT (from_id, from_type, relation_type_group, relation_type, to_id, to_type) DO UPDATE SET additional_info = ?";
+
+    private static final String INSERT_ON_CONFLICT_DO_UPDATE_JDBC = "REPLACE INTO relation (from_id, from_type, to_id, to_type, relation_type_group, relation_type, additional_info)" +
+            " VALUES (?, ?, ?, ?, ?, ?, ?) ";
 
 
     @PersistenceContext
@@ -76,9 +81,9 @@ public class SqlRelationInsertRepository implements RelationInsertRepository {
             @Override
             public void setValues(PreparedStatement ps, int i) throws SQLException {
                 RelationEntity relation = entities.get(i);
-                ps.setObject(1, relation.getFromId());
+                ps.setString(1, relation.getFromId()+"");
                 ps.setString(2, relation.getFromType());
-                ps.setObject(3, relation.getToId());
+                ps.setString(3, relation.getToId()+"");
                 ps.setString(4, relation.getToType());
 
                 ps.setString(5, relation.getRelationTypeGroup());
@@ -86,11 +91,11 @@ public class SqlRelationInsertRepository implements RelationInsertRepository {
 
                 if (relation.getAdditionalInfo() == null) {
                     ps.setString(7, null);
-                    ps.setString(8, null);
+//                    ps.setString(8, null);
                 } else {
                     String json = JacksonUtil.toString(relation.getAdditionalInfo());
                     ps.setString(7, json);
-                    ps.setString(8, json);
+//                    ps.setString(8, json);
                 }
             }
 

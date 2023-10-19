@@ -17,6 +17,7 @@ package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.event.Event;
 import org.thingsboard.server.dao.model.BaseEntity;
 import org.thingsboard.server.dao.model.ModelConstants;
@@ -45,13 +46,16 @@ public abstract class EventEntity<T extends Event> implements BaseEntity<T> {
     }
 
     @Id
-    @Column(name = ModelConstants.ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.ID_PROPERTY, columnDefinition = "varchar(36)")
+    @Type(type = "uuid-char")
     protected UUID id;
 
-    @Column(name = EVENT_TENANT_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = EVENT_TENANT_ID_PROPERTY, columnDefinition = "varchar(36)")
+    @Type(type = "uuid-char")
     protected UUID tenantId;
 
-    @Column(name = EVENT_ENTITY_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = EVENT_ENTITY_ID_PROPERTY, columnDefinition = "varchar(36)")
+    @Type(type = "uuid-char")
     protected UUID entityId;
 
     @Column(name = EVENT_SERVICE_ID_PROPERTY)

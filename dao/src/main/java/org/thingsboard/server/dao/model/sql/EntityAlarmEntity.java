@@ -16,6 +16,7 @@
 package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.alarm.EntityAlarm;
 import org.thingsboard.server.common.data.id.AlarmId;
 import org.thingsboard.server.common.data.id.CustomerId;
@@ -44,6 +45,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.TENANT_ID_COLUMN;
 public final class EntityAlarmEntity implements ToData<EntityAlarm> {
 
     @Column(name = TENANT_ID_COLUMN, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ENTITY_TYPE_COLUMN)
@@ -51,10 +53,12 @@ public final class EntityAlarmEntity implements ToData<EntityAlarm> {
 
     @Id
     @Column(name = ENTITY_ID_COLUMN, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID entityId;
 
     @Id
     @Column(name = "alarm_id", columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID alarmId;
 
     @Column(name = CREATED_TIME_PROPERTY)
@@ -64,6 +68,7 @@ public final class EntityAlarmEntity implements ToData<EntityAlarm> {
     private String alarmType;
 
     @Column(name = CUSTOMER_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     public EntityAlarmEntity() {

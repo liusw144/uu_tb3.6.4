@@ -50,6 +50,7 @@ public final class RelationEntity implements ToData<EntityRelation> {
 
     @Id
     @Column(name = RELATION_FROM_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID fromId;
 
     @Id
@@ -58,6 +59,7 @@ public final class RelationEntity implements ToData<EntityRelation> {
 
     @Id
     @Column(name = RELATION_TO_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID toId;
 
     @Id

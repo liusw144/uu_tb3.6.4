@@ -47,9 +47,11 @@ import static org.thingsboard.server.dao.model.ModelConstants.EXTERNAL_ID_PROPER
 public abstract class AbstractAssetEntity<T extends Asset> extends BaseSqlEntity<T> {
 
     @Column(name = ASSET_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ASSET_CUSTOMER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     @Column(name = ASSET_NAME_PROPERTY)
@@ -66,9 +68,11 @@ public abstract class AbstractAssetEntity<T extends Asset> extends BaseSqlEntity
     private JsonNode additionalInfo;
 
     @Column(name = ModelConstants.ASSET_ASSET_PROFILE_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID assetProfileId;
 
     @Column(name = EXTERNAL_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID externalId;
 
     public AbstractAssetEntity() {

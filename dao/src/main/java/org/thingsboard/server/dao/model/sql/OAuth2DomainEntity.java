@@ -17,6 +17,7 @@ package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.id.OAuth2DomainId;
 import org.thingsboard.server.common.data.id.OAuth2ParamsId;
 import org.thingsboard.server.common.data.oauth2.OAuth2Domain;
@@ -38,6 +39,7 @@ import java.util.UUID;
 public class OAuth2DomainEntity extends BaseSqlEntity<OAuth2Domain> {
 
     @Column(name = ModelConstants.OAUTH2_PARAMS_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID oauth2ParamsId;
 
     @Column(name = ModelConstants.OAUTH2_DOMAIN_NAME_PROPERTY)

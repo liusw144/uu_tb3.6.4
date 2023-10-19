@@ -53,6 +53,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.ENTITY_TYPE_PROPER
 public abstract class AbstractEntityViewEntity<T extends EntityView> extends BaseSqlEntity<T> {
 
     @Column(name = ModelConstants.ENTITY_VIEW_ENTITY_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID entityId;
 
     @Enumerated(EnumType.STRING)
@@ -60,9 +61,11 @@ public abstract class AbstractEntityViewEntity<T extends EntityView> extends Bas
     private EntityType entityType;
 
     @Column(name = ModelConstants.ENTITY_VIEW_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.ENTITY_VIEW_CUSTOMER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     @Column(name = ModelConstants.DEVICE_TYPE_PROPERTY)
@@ -85,6 +88,7 @@ public abstract class AbstractEntityViewEntity<T extends EntityView> extends Bas
     private JsonNode additionalInfo;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID externalId;
 
     public AbstractEntityViewEntity() {

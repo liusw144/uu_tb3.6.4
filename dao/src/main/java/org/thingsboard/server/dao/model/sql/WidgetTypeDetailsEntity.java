@@ -50,6 +50,7 @@ public class WidgetTypeDetailsEntity extends AbstractWidgetTypeEntity<WidgetType
     private JsonNode descriptor;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID externalId;
 
     public WidgetTypeDetailsEntity() {

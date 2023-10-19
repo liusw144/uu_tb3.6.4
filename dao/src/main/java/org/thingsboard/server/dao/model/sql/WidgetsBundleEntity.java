@@ -18,6 +18,7 @@ package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.id.TenantId;
 import org.thingsboard.server.common.data.id.WidgetsBundleId;
 import org.thingsboard.server.common.data.widget.WidgetsBundle;
@@ -36,6 +37,7 @@ import java.util.UUID;
 public final class WidgetsBundleEntity extends BaseSqlEntity<WidgetsBundle> {
 
     @Column(name = ModelConstants.WIDGETS_BUNDLE_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.WIDGETS_BUNDLE_ALIAS_PROPERTY)
@@ -51,6 +53,7 @@ public final class WidgetsBundleEntity extends BaseSqlEntity<WidgetsBundle> {
     private String description;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID externalId;
 
     public WidgetsBundleEntity() {

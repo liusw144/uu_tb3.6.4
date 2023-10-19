@@ -18,6 +18,7 @@ package org.thingsboard.server.dao.model.sql;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.EntityType;
 
 import javax.persistence.Column;
@@ -41,6 +42,7 @@ public class AttributeKvCompositeKey implements Serializable {
     @Column(name = ENTITY_TYPE_COLUMN)
     private EntityType entityType;
     @Column(name = ENTITY_ID_COLUMN, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID entityId;
     @Column(name = ATTRIBUTE_TYPE_COLUMN)
     private String attributeType;

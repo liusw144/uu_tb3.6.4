@@ -62,12 +62,15 @@ public class EdgeEventEntity extends BaseSqlEntity<EdgeEvent> implements BaseEnt
     protected long seqId;
 
     @Column(name = EDGE_EVENT_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = EDGE_EVENT_EDGE_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID edgeId;
 
     @Column(name = EDGE_EVENT_ENTITY_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID entityId;
 
     @Enumerated(EnumType.STRING)

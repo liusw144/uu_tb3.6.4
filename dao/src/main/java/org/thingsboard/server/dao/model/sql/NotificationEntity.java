@@ -47,9 +47,11 @@ import java.util.UUID;
 public class NotificationEntity extends BaseSqlEntity<Notification> {
 
     @Column(name = ModelConstants.NOTIFICATION_REQUEST_ID_PROPERTY, nullable = false)
+    @Type(type = "uuid-char")
     private UUID requestId;
 
     @Column(name = ModelConstants.NOTIFICATION_RECIPIENT_ID_PROPERTY, nullable = false)
+    @Type(type = "uuid-char")
     private UUID recipientId;
 
     @Enumerated(EnumType.STRING)

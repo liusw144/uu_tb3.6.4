@@ -66,21 +66,36 @@ public class EventInsertRepository {
 
     @PostConstruct
     public void init() {
+//        insertStmtMap.put(EventType.ERROR, "INSERT INTO " + EventType.ERROR.getTable() +
+//                " (id, tenant_id, ts, entity_id, service_id, e_method, e_error) " +
+//                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+//        insertStmtMap.put(EventType.LC_EVENT, "INSERT INTO " + EventType.LC_EVENT.getTable() +
+//                " (id, tenant_id, ts, entity_id, service_id, e_type, e_success, e_error) " +
+//                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+//        insertStmtMap.put(EventType.STATS, "INSERT INTO " + EventType.STATS.getTable() +
+//                " (id, tenant_id, ts, entity_id, service_id, e_messages_processed, e_errors_occurred) " +
+//                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+//        insertStmtMap.put(EventType.DEBUG_RULE_NODE, "INSERT INTO " + EventType.DEBUG_RULE_NODE.getTable() +
+//                " (id, tenant_id, ts, entity_id, service_id, e_type, e_entity_id, e_entity_type, e_msg_id, e_msg_type, e_data_type, e_relation_type, e_data, e_metadata, e_error) " +
+//                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+//        insertStmtMap.put(EventType.DEBUG_RULE_CHAIN, "INSERT INTO " + EventType.DEBUG_RULE_CHAIN.getTable() +
+//                " (id, tenant_id, ts, entity_id, service_id, e_message, e_error) " +
+//                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
         insertStmtMap.put(EventType.ERROR, "INSERT INTO " + EventType.ERROR.getTable() +
                 " (id, tenant_id, ts, entity_id, service_id, e_method, e_error) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+                "VALUES (?, ?, ?, ?, ?, ?, ?);");
         insertStmtMap.put(EventType.LC_EVENT, "INSERT INTO " + EventType.LC_EVENT.getTable() +
                 " (id, tenant_id, ts, entity_id, service_id, e_type, e_success, e_error) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?);");
         insertStmtMap.put(EventType.STATS, "INSERT INTO " + EventType.STATS.getTable() +
                 " (id, tenant_id, ts, entity_id, service_id, e_messages_processed, e_errors_occurred) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+                "VALUES (?, ?, ?, ?, ?, ?, ?);");
         insertStmtMap.put(EventType.DEBUG_RULE_NODE, "INSERT INTO " + EventType.DEBUG_RULE_NODE.getTable() +
                 " (id, tenant_id, ts, entity_id, service_id, e_type, e_entity_id, e_entity_type, e_msg_id, e_msg_type, e_data_type, e_relation_type, e_data, e_metadata, e_error) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
         insertStmtMap.put(EventType.DEBUG_RULE_CHAIN, "INSERT INTO " + EventType.DEBUG_RULE_CHAIN.getTable() +
                 " (id, tenant_id, ts, entity_id, service_id, e_message, e_error) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
+                "VALUES (?, ?, ?, ?, ?, ?, ?);");
     }
 
     public void save(List<Event> entities) {
@@ -223,10 +238,10 @@ public class EventInsertRepository {
     }
 
     private void setCommonEventFields(PreparedStatement ps, Event event) throws SQLException {
-        ps.setObject(1, event.getId().getId());
-        ps.setObject(2, event.getTenantId().getId());
+        ps.setString(1, event.getId().getId()+"");
+        ps.setString(2, event.getTenantId().getId()+"");
         ps.setLong(3, event.getCreatedTime());
-        ps.setObject(4, event.getEntityId());
+        ps.setString(4, event.getEntityId()+"");
         ps.setString(5, event.getServiceId());
     }
 

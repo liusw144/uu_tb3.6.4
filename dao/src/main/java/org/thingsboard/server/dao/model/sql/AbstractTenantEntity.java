@@ -72,6 +72,7 @@ public abstract class AbstractTenantEntity<T extends Tenant> extends BaseSqlEnti
     private JsonNode additionalInfo;
 
     @Column(name = ModelConstants.TENANT_TENANT_PROFILE_ID_PROPERTY, columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID tenantProfileId;
 
     public AbstractTenantEntity() {

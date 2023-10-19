@@ -56,12 +56,12 @@ public interface DeviceProfileRepository extends JpaRepository<DeviceProfileEnti
                                                    Pageable pageable);
 
     @Query("SELECT d FROM DeviceProfileEntity d " +
-            "WHERE d.tenantId = :tenantId AND d.isDefault = true")
+            "WHERE d.tenantId = :tenantId AND d.isDefault = 1")
     DeviceProfileEntity findByDefaultTrueAndTenantId(@Param("tenantId") UUID tenantId);
 
     @Query("SELECT new org.thingsboard.server.common.data.DeviceProfileInfo(d.id, d.tenantId, d.name, d.image, d.defaultDashboardId, d.type, d.transportType) " +
             "FROM DeviceProfileEntity d " +
-            "WHERE d.tenantId = :tenantId AND d.isDefault = true")
+            "WHERE d.tenantId = :tenantId AND d.isDefault = 1")
     DeviceProfileInfo findDefaultDeviceProfileInfo(@Param("tenantId") UUID tenantId);
 
     DeviceProfileEntity findByTenantIdAndName(UUID id, String profileName);

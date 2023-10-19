@@ -61,9 +61,11 @@ import static org.thingsboard.server.dao.model.ModelConstants.AUDIT_LOG_USER_NAM
 public class AuditLogEntity extends BaseSqlEntity<AuditLog> implements BaseEntity<AuditLog> {
 
     @Column(name = AUDIT_LOG_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = AUDIT_LOG_CUSTOMER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     @Enumerated(EnumType.STRING)
@@ -71,12 +73,14 @@ public class AuditLogEntity extends BaseSqlEntity<AuditLog> implements BaseEntit
     private EntityType entityType;
 
     @Column(name = AUDIT_LOG_ENTITY_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID entityId;
 
     @Column(name = AUDIT_LOG_ENTITY_NAME_PROPERTY)
     private String entityName;
 
     @Column(name = AUDIT_LOG_USER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID userId;
 
     @Column(name = AUDIT_LOG_USER_NAME_PROPERTY)

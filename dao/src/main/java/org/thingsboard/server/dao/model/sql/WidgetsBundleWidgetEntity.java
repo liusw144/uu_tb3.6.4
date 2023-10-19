@@ -16,6 +16,7 @@
 package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
+import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.id.WidgetTypeId;
 import org.thingsboard.server.common.data.id.WidgetsBundleId;
 import org.thingsboard.server.common.data.widget.WidgetsBundleWidget;
@@ -39,10 +40,12 @@ public final class WidgetsBundleWidgetEntity implements ToData<WidgetsBundleWidg
 
     @Id
     @Column(name = "widgets_bundle_id", columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID widgetsBundleId;
 
     @Id
     @Column(name = "widget_type_id", columnDefinition = "uuid")
+    @Type(type = "uuid-char")
     private UUID widgetTypeId;
 
     @Column(name = WIDGET_TYPE_ORDER_PROPERTY)

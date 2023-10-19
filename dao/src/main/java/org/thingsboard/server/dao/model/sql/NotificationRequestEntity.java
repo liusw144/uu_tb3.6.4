@@ -50,12 +50,14 @@ import java.util.UUID;
 public class NotificationRequestEntity extends BaseSqlEntity<NotificationRequest> {
 
     @Column(name = ModelConstants.TENANT_ID_PROPERTY, nullable = false)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.NOTIFICATION_REQUEST_TARGETS_PROPERTY, nullable = false)
     private String targets;
 
     @Column(name = ModelConstants.NOTIFICATION_REQUEST_TEMPLATE_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID templateId;
 
     @Type(type = "json")
@@ -71,6 +73,7 @@ public class NotificationRequestEntity extends BaseSqlEntity<NotificationRequest
     private JsonNode additionalConfig;
 
     @Column(name = ModelConstants.NOTIFICATION_REQUEST_ORIGINATOR_ENTITY_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID originatorEntityId;
 
     @Enumerated(EnumType.STRING)
@@ -78,6 +81,7 @@ public class NotificationRequestEntity extends BaseSqlEntity<NotificationRequest
     private EntityType originatorEntityType;
 
     @Column(name = ModelConstants.NOTIFICATION_REQUEST_RULE_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID ruleId;
 
     @Enumerated(EnumType.STRING)

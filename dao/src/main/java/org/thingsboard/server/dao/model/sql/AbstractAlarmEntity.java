@@ -69,12 +69,15 @@ import static org.thingsboard.server.dao.model.ModelConstants.ALARM_TYPE_PROPERT
 public abstract class AbstractAlarmEntity<T extends Alarm> extends BaseSqlEntity<T> implements BaseEntity<T> {
 
     @Column(name = ALARM_TENANT_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ALARM_CUSTOMER_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID customerId;
 
     @Column(name = ALARM_ORIGINATOR_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID originatorId;
 
     @Column(name = ALARM_ORIGINATOR_TYPE_PROPERTY)
@@ -87,8 +90,8 @@ public abstract class AbstractAlarmEntity<T extends Alarm> extends BaseSqlEntity
     @Column(name = ALARM_SEVERITY_PROPERTY)
     private AlarmSeverity severity;
 
-    @Type(type="pg-uuid")
     @Column(name = ALARM_ASSIGNEE_ID_PROPERTY)
+    @Type(type = "uuid-char")
     private UUID assigneeId;
 
     @Column(name = ALARM_START_TS_PROPERTY)

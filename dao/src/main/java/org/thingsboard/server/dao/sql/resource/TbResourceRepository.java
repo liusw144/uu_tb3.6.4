@@ -78,6 +78,6 @@ public interface TbResourceRepository extends JpaRepository<TbResourceEntity, UU
                                               @Param("resourceType") String resourceType,
                                               @Param("resourceIds") String[] objectIds);
 
-    @Query(value = "SELECT COALESCE(SUM(LENGTH(r.data)), 0) FROM resource r WHERE r.tenant_id = :tenantId", nativeQuery = true)
+    @Query(value = "SELECT ifnull(SUM(LENGTH(r.data)), 0) FROM resource r WHERE r.tenant_id = :tenantId", nativeQuery = true)
     Long sumDataSizeByTenantId(@Param("tenantId") UUID tenantId);
 }
