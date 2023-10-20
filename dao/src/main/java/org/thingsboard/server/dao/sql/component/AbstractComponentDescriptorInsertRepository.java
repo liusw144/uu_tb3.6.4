@@ -15,6 +15,9 @@
  */
 package org.thingsboard.server.dao.sql.component;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +42,7 @@ public abstract class AbstractComponentDescriptorInsertRepository implements Com
     protected PlatformTransactionManager transactionManager;
 
     protected ComponentDescriptorEntity saveAndGet(ComponentDescriptorEntity entity, String insertOrUpdateOnPrimaryKeyConflict, String insertOrUpdateOnUniqueKeyConflict) {
+        log.info("saveAndGet method params are componentDescriptorEntity:{},insertOrUpdateOnPrimaryKeyConflict:{},insertOrUpdateOnUniqueKeyConflict:{}",entity,insertOrUpdateOnPrimaryKeyConflict,insertOrUpdateOnUniqueKeyConflict);
         ComponentDescriptorEntity componentDescriptorEntity = null;
         TransactionStatus insertTransaction = getTransactionStatus(TransactionDefinition.PROPAGATION_REQUIRED);
         try {
@@ -67,6 +71,8 @@ public abstract class AbstractComponentDescriptorInsertRepository implements Com
     protected abstract ComponentDescriptorEntity doProcessSaveOrUpdate(ComponentDescriptorEntity entity, String query);
 
     protected Query getQuery(ComponentDescriptorEntity entity, String query) {
+        log.info("getQuery methods query sql:{}",query );
+        //todo returning *  返回修改，插入，删除的数据 语法mysql不支持
         return entityManager.createNativeQuery(query, ComponentDescriptorEntity.class)
                 .setParameter("id", entity.getUuid())
                 .setParameter("created_time", entity.getCreatedTime())
