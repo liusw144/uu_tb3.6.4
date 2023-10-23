@@ -41,8 +41,8 @@ public class SqlPartitioningRepository {
 
     //private static final String SELECT_PARTITIONS_STMT = "SELECT tablename from pg_tables WHERE schemaname = 'public' and tablename like concat(?, '_%')";
 
-    //TODO：将来使用SELECT DATABASE(); 获取连接库名称 即 TABLE_SCHEMA参数的值
-    private static final String SELECT_PARTITIONS_STMT = "SELECT PARTITION_NAME as tablename FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA='thingsboard2' AND TABLE_NAME = ?";
+    //使用SELECT DATABASE(); 获取连接库名称 即 TABLE_SCHEMA参数的值
+    private static final String SELECT_PARTITIONS_STMT = "SELECT IFNULL(PARTITION_NAME,'') as tablename FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA in (SELECT DATABASE()) AND TABLE_NAME = ?";
 
     private static final int PSQL_VERSION_14 = 140000;
     private volatile Integer currentServerVersion;

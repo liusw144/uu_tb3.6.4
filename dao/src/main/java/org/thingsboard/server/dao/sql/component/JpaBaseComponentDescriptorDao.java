@@ -68,7 +68,9 @@ public class JpaBaseComponentDescriptorDao extends JpaAbstractDao<ComponentDescr
         }
         if (!componentDescriptorRepository.existsById(component.getId().getId())) {
             ComponentDescriptorEntity componentDescriptorEntity = new ComponentDescriptorEntity(component);
-            ComponentDescriptorEntity savedEntity = componentDescriptorInsertRepository.saveOrUpdate(componentDescriptorEntity);
+//          ComponentDescriptorEntity savedEntity1 = componentDescriptorInsertRepository.saveOrUpdate(componentDescriptorEntity);
+            //重构saveOrUpdate逻辑  CrudRepository 中的save方法是相当于merge+save ，它会先判断记录是否存在，如果存在则更新，不存在则插入记录
+            ComponentDescriptorEntity savedEntity=componentDescriptorRepository.save(componentDescriptorEntity);
             return Optional.of(savedEntity.toData());
         }
         return Optional.empty();
