@@ -57,6 +57,7 @@ public class SqlPartitioningRepository {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED) // executing non-transactionally, so that parent transaction is not aborted on partition save error
     public void createPartitionIfNotExists(String table, long entityTs, long partitionDurationMs) {
+        log.info("createPartitionIfNotExists tablename:{},entityTs:{},partitionDurationMs:{}",table,entityTs,partitionDurationMs);
         long partitionStartTs = calculatePartitionStartTime(entityTs, partitionDurationMs);
         Map<Long, SqlPartition> partitions = tablesPartitions.computeIfAbsent(table, t -> new ConcurrentHashMap<>());
         if (!partitions.containsKey(partitionStartTs)) {
@@ -151,7 +152,10 @@ public class SqlPartitioningRepository {
                 partitions.add(Long.parseLong(partitionTsStr));
             } catch (NumberFormatException nfe) {
                 log.warn("Failed to parse table name: {}", partitionTableName);
-            }
+            } catch (StringIndexOutOfBoundsException e) {
+            log.warn("{} partition not exists", partitionTableName);
+        }
+//            throw  new RuntimeException(partitionTableName+" parse table failed");
         }
         return partitions;
     }

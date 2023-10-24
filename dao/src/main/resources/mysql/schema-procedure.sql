@@ -1,13 +1,16 @@
 --mysql表分区存储过程
 DELIMITER $
-CREATE PROCEDURE create_partition_ifNotExists(IN table_name VARCHAR(255), IN table_name_partition_date VARCHAR(255), IN partition_end VARCHAR(255) )
+CREATE PROCEDURE create_partition_if_not_exists(IN table_name VARCHAR(255), IN table_name_partition_date VARCHAR(255), IN partition_end VARCHAR(255) )
 BEGIN
-SET @IF_PRESENT=(SELECT COUNT(*) FROM (SELECT PARTITION_NAME FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_NAME = table_name ) a WHERE a.PARTITION_NAME=table_name_partition_date);
+    SET @IF_PRESENT=(SELECT COUNT(*) FROM (SELECT PARTITION_NAME FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_NAME = table_name ) a WHERE a.PARTITION_NAME=table_name_partition_date);
 
-IF (@IF_PRESENT= 0) THEN
-ALTER TABLE table_name ADD PARTITION (PARTITION table_name_partition_date VALUES LESS THAN ('partition_end'));
+    IF (@IF_PRESENT= 0) THEN
+        SET @sql_alter_table =CONCAT('ALTER TABLE ',table_name,' ADD PARTITION (PARTITION ',table_name_partition_date,' VALUES LESS THAN(',partition_end,'))');
 
-END IF;
+        PREPARE sql_alter_table FROM @sql_alter_table;
+        EXECUTE sql_alter_table;
+        DEALLOCATE PREPARE sql_alter_table;
+    END IF;
 END $
 DELIMITER;
 
