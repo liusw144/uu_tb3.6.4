@@ -81,13 +81,16 @@ public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEnti
     @Type(type = "uuid-char")
     private UUID softwareId;
 
-    @Type(type = "jsonb")
-    @Column(name = ModelConstants.DEVICE_DEVICE_DATA_PROPERTY, columnDefinition = "jsonb")
+    @Type(type = "json")
+    @Column(name = ModelConstants.DEVICE_DEVICE_DATA_PROPERTY, columnDefinition = "json")
     private JsonNode deviceData;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY, columnDefinition = "uuid")
     @Type(type = "uuid-char")
     private UUID externalId;
+
+//    @Column(name = "prod_id", columnDefinition = "varchar(36)")
+    private String prodId;
 
     public AbstractDeviceEntity() {
         super();
