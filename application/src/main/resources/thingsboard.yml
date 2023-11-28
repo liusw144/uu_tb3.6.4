@@ -640,7 +640,8 @@ spring:
   datasource:
     driverClassName: "${SPRING_DRIVER_CLASS_NAME:com.mysql.jdbc.Driver}"
 #    url: "${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/thingsboard}"
-    url: "${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/thingsboard12?useSSL=false}"
+#    url: "${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/thingsboard12?useSSL=false}"
+    url: "${SPRING_DATASOURCE_URL:jdbc:mysql://192.168.1.63:3306/tb?useSSL=false}"
     username: "${SPRING_DATASOURCE_USERNAME:root}"
     password: "${SPRING_DATASOURCE_PASSWORD:123456}"
     hikari:

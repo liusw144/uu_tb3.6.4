@@ -15,9 +15,11 @@
  */
 package org.thingsboard.server.dao;
 
+import com.fasterxml.jackson.databind.util.BeanUtil;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.util.CollectionUtils;
 import org.thingsboard.server.common.data.EntitySubtype;
 import org.thingsboard.server.common.data.EntityType;
@@ -52,9 +54,17 @@ public abstract class DaoUtil {
     public static <T> PageData<T> pageToPageData(Page<T> page) {
         return new PageData<>(page.getContent(), page.getTotalPages(), page.getTotalElements(), page.hasNext());
     }
+//    public static <T> PageData<T> pageMapToPageDataBean(Page<Map> page) {
+//        return new PageData<>(page.getContent().forEach();, page.getTotalPages(), page.getTotalElements(), page.hasNext());
+//    }
+
 
     public static Pageable toPageable(PageLink pageLink) {
         return toPageable(pageLink, Collections.emptyMap());
+    }
+
+    public static Pageable toPageableNotUnSorted(PageLink pageLink) {
+        return PageRequest.of(pageLink.getPage(), pageLink.getPageSize());
     }
 
     public static Pageable toPageable(PageLink pageLink, Map<String, String> columnMap) {

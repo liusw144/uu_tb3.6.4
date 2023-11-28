@@ -1,12 +1,12 @@
 /**
  * Copyright © 2016-2023 The Thingsboard Authors
- *
+ * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
+ * <p>
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * <p>
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -93,6 +93,7 @@ import org.thingsboard.server.common.data.page.SortOrder;
 import org.thingsboard.server.common.data.page.TimePageLink;
 import org.thingsboard.server.common.data.plugin.ComponentDescriptor;
 import org.thingsboard.server.common.data.plugin.ComponentType;
+import org.thingsboard.server.common.data.product.ProductKind;
 import org.thingsboard.server.common.data.query.EntityDataSortOrder;
 import org.thingsboard.server.common.data.query.EntityKey;
 import org.thingsboard.server.common.data.queue.Queue;
@@ -122,6 +123,9 @@ import org.thingsboard.server.dao.model.ModelConstants;
 import org.thingsboard.server.dao.oauth2.OAuth2ConfigTemplateService;
 import org.thingsboard.server.dao.oauth2.OAuth2Service;
 import org.thingsboard.server.dao.ota.OtaPackageService;
+import org.thingsboard.server.dao.product.ProductKindService;
+import org.thingsboard.server.dao.product.ProductManufactorService;
+import org.thingsboard.server.dao.product.ProductService;
 import org.thingsboard.server.dao.queue.QueueService;
 import org.thingsboard.server.dao.relation.RelationService;
 import org.thingsboard.server.dao.rpc.RpcService;
@@ -312,6 +316,15 @@ public abstract class BaseController {
     @Autowired
     protected ExportableEntitiesService entitiesService;
 
+    @Autowired
+    protected ProductService productService;
+
+    @Autowired
+    protected ProductKindService productKindService;
+
+    @Autowired
+    protected ProductManufactorService productManufactorService;
+
     @Value("${server.log_controller_error_stack_trace}")
     @Getter
     private boolean logControllerErrorStackTrace;
@@ -469,6 +482,9 @@ public abstract class BaseController {
                 }
             }
             SortOrder sort = new SortOrder(sortProperty, direction);
+            if (StringUtils.isBlank(textSearch)) {
+                return new PageLink(pageSize, page, sort);
+            }
             return new PageLink(pageSize, page, textSearch, sort);
         } else {
             return new PageLink(pageSize, page, textSearch);
@@ -512,6 +528,10 @@ public abstract class BaseController {
 
     protected TenantId getTenantId() throws ThingsboardException {
         return getCurrentUser().getTenantId();
+    }
+
+    protected CustomerId getCustomerId() throws ThingsboardException {
+        return getCurrentUser().getCustomerId();
     }
 
     Customer checkCustomerId(CustomerId customerId, Operation operation) throws ThingsboardException {
