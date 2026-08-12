@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,20 +53,20 @@ public interface LifecycleEventRepository extends EventRepository<LifecycleEvent
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
-                    "AND (:eventType IS NULL OR e.e_type ILIKE concat('%', :eventType, '%')) " +
+                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
+                    "AND (:eventType IS NULL OR e.e_type LIKE concat('%', :eventType, '%')) " +
                     "AND ((:statusFilterEnabled = FALSE) OR e.e_success = :statusFilter) " +
-                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
+                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
             ,
             countQuery = "SELECT count(*) FROM lc_event e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
-                    "AND (:eventType IS NULL OR e.e_type ILIKE concat('%', :eventType, '%')) " +
+                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
+                    "AND (:eventType IS NULL OR e.e_type LIKE concat('%', :eventType, '%')) " +
                     "AND ((:statusFilterEnabled = FALSE) OR e.e_success = :statusFilter) " +
-                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
+                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
     )
     Page<LifecycleEventEntity> findEvents(@Param("tenantId") UUID tenantId,
                                           @Param("entityId") UUID entityId,
@@ -100,10 +100,10 @@ public interface LifecycleEventRepository extends EventRepository<LifecycleEvent
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
-                    "AND (:eventType IS NULL OR e.e_type ILIKE concat('%', :eventType, '%')) " +
+                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
+                    "AND (:eventType IS NULL OR e.e_type LIKE concat('%', :eventType, '%')) " +
                     "AND ((:statusFilterEnabled = FALSE) OR e.e_success = :statusFilter) " +
-                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
+                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
     )
     void removeEvents(@Param("tenantId") UUID tenantId,
                       @Param("entityId") UUID entityId,

@@ -9,13 +9,8 @@ Before starting please make sure [Docker CE](https://docs.docker.com/install/) a
 
 ## Installation
 
-Before performing initial installation you can configure the type of database to be used with ThingsBoard.
-In order to set database type change the value of `DATABASE` variable in `.env` file to one of the following:
-
-- `postgres` - use PostgreSQL database;
-- `hybrid` - use PostgreSQL for entities database and Cassandra for timeseries database;
-
-**NOTE**: According to the database type corresponding docker service will be deployed (see `docker-compose.postgres.yml`, `docker-compose.hybrid.yml` for details).
+This distribution supports MySQL 5.7 only. Keep `DATABASE=mysql` in `.env`;
+the database service is defined in `docker-compose.mysql.yml`.
 
 In order to set cache type change the value of `CACHE` variable in `.env` file to one of the following:
 

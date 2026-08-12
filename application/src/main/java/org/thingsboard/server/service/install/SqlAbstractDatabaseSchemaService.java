@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,8 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
@@ -30,7 +28,7 @@ import java.sql.SQLException;
 @Slf4j
 public abstract class SqlAbstractDatabaseSchemaService implements DatabaseSchemaService {
 
-    protected static final String SQL_DIR = "sql";
+    protected static final String SQL_DIR = "mysql";
 
     @Value("${spring.datasource.url}")
     protected String dbUrl;
@@ -75,11 +73,10 @@ public abstract class SqlAbstractDatabaseSchemaService implements DatabaseSchema
         }
     }
 
-    void executeQueryFromFile(String schemaIdxSql) throws SQLException, IOException {
+    void executeQueryFromFile(String schemaIdxSql) throws Exception {
         Path schemaIdxFile = Paths.get(installScripts.getDataDir(), SQL_DIR, schemaIdxSql);
-        String sql = Files.readString(schemaIdxFile);
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUserName, dbPassword)) {
-            conn.createStatement().execute(sql); //NOSONAR, ignoring because method used to load initial thingsboard database schema
+            MySqlScriptUtils.execute(schemaIdxFile, conn);
         }
     }
 
@@ -87,8 +84,7 @@ public abstract class SqlAbstractDatabaseSchemaService implements DatabaseSchema
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUserName, dbPassword)) {
             conn.createStatement().execute(query); //NOSONAR, ignoring because method used to execute thingsboard database upgrade script
             log.info("Successfully executed query: {}", query);
-            Thread.sleep(5000);
-        } catch (InterruptedException | SQLException e) {
+        } catch (SQLException e) {
             log.error("Failed to execute query: {} due to: {}", query, e.getMessage());
             throw new RuntimeException("Failed to execute query: " + query, e);
         }

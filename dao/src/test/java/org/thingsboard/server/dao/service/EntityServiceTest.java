@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -769,7 +769,7 @@ public class EntityServiceTest extends AbstractServiceTest {
     }
 
     /*
-     * This useful to reproduce exact data in the PostgreSQL and play around with pgadmin query and analyze tool
+     * This is useful to reproduce exact data in MySQL and inspect the generated query and execution plan.
      * */
     private void printAllRelations() {
         System.out.println("" +

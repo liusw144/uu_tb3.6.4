@@ -46,11 +46,9 @@ CREATE TABLE IF NOT EXISTS alarm_comment (
     alarm_id varchar(36) NOT NULL,
     user_id varchar(36),
     type varchar(255) NOT NULL,
-    `comment` text
-)PARTITION BY RANGE (created_time)
-PARTITIONS 1
-(PARTITION `alarm_comment_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    `comment` text,
+    PRIMARY KEY (id)
+);
 
 CREATE TABLE IF NOT EXISTS entity_alarm (
     tenant_id varchar(36) NOT NULL,
@@ -77,11 +75,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
     action_type varchar(255),
     action_data text,
     action_status varchar(255),
-    action_failure_details text
-) PARTITION BY RANGE (created_time)
-PARTITIONS 1
-(PARTITION `audit_log_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    action_failure_details text,
+    PRIMARY KEY (id)
+);
 
 
 CREATE TABLE IF NOT EXISTS attribute_kv (
@@ -112,6 +108,7 @@ CREATE TABLE IF NOT EXISTS component_descriptor (
     scope varchar(255),
     type varchar(255),
     clustering_mode varchar(255),
+    has_queue_name varchar(5) DEFAULT '0',
     UNIQUE INDEX `unique_clazz`(`clazz`),
     PRIMARY KEY (id)
 );
@@ -180,6 +177,7 @@ CREATE TABLE IF NOT EXISTS rule_node (
     name varchar(255),
     debug_mode varchar(5),
     singleton_mode varchar(5),
+    queue_name varchar(255),
     external_id varchar(36),
     PRIMARY KEY (id)
 );
@@ -212,7 +210,7 @@ CREATE TABLE IF NOT EXISTS ota_package (
     content_type varchar(255),
     checksum_algorithm varchar(32),
     checksum varchar(1020),
-    data int,
+    data longblob,
     data_size bigint,
     additional_info varchar(255),
     PRIMARY KEY(id),
@@ -360,11 +358,9 @@ CREATE TABLE IF NOT EXISTS rule_node_debug_event (
     e_relation_type varchar(255),
     e_data varchar(1000),
     e_metadata varchar(1000),
-    e_error varchar(1000)
-)PARTITION BY RANGE (ts)
-PARTITIONS 1
-(PARTITION `rule_node_debug_event_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    e_error varchar(1000),
+    PRIMARY KEY (id)
+);
 
 
 CREATE TABLE IF NOT EXISTS rule_chain_debug_event (
@@ -374,11 +370,9 @@ CREATE TABLE IF NOT EXISTS rule_chain_debug_event (
     entity_id varchar(36) NOT NULL,
     service_id varchar(255) NOT NULL,
     e_message varchar(1000),
-    e_error varchar(1000)
-) PARTITION BY RANGE (ts)
-PARTITIONS 1
-(PARTITION `rule_chain_debug_event_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    e_error varchar(1000),
+    PRIMARY KEY (id)
+);
 
 
 CREATE TABLE IF NOT EXISTS stats_event (
@@ -388,11 +382,9 @@ CREATE TABLE IF NOT EXISTS stats_event (
     entity_id varchar(36) NOT NULL,
     service_id varchar(255) NOT NULL,
     e_messages_processed bigint NOT NULL,
-    e_errors_occurred bigint NOT NULL
-) PARTITION BY RANGE (ts)
-PARTITIONS 1
-(PARTITION `stats_event_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    e_errors_occurred bigint NOT NULL,
+    PRIMARY KEY (id)
+);
 
 
 CREATE TABLE IF NOT EXISTS lc_event (
@@ -403,11 +395,9 @@ CREATE TABLE IF NOT EXISTS lc_event (
     service_id varchar(255) NOT NULL,
     e_type varchar(255) NOT NULL,
     e_success varchar(5) NOT NULL,
-    e_error varchar(2000)
-) PARTITION BY RANGE (ts)
-PARTITIONS 1
-(PARTITION `lc_event_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    e_error varchar(2000),
+    PRIMARY KEY (id)
+);
 
 
 CREATE TABLE IF NOT EXISTS error_event (
@@ -417,11 +407,9 @@ CREATE TABLE IF NOT EXISTS error_event (
     entity_id varchar(36) NOT NULL,
     service_id varchar(255) NOT NULL,
     e_method varchar(255) NOT NULL,
-    e_error varchar(2000)
-) PARTITION BY RANGE (ts)
-PARTITIONS 1
-(PARTITION `error_event_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    e_error varchar(2000),
+    PRIMARY KEY (id)
+);
 
 CREATE TABLE IF NOT EXISTS relation (
     from_id varchar(36),
@@ -510,6 +498,7 @@ CREATE TABLE IF NOT EXISTS widget_type (
     image text,
     deprecated varchar(5) NOT NULL DEFAULT '0',
     description varchar(1024),
+    tags text,
     external_id varchar(36),
     PRIMARY KEY (id),
     UNIQUE INDEX `uq_widget_type_fqn`(tenant_id, fqn),
@@ -525,6 +514,7 @@ CREATE TABLE IF NOT EXISTS widgets_bundle (
     title varchar(255),
     image text,
     description varchar(1024),
+    widgets_bundle_order int,
     external_id varchar(36),
     PRIMARY KEY (id),
     UNIQUE INDEX `uq_widgets_bundle_alias`(tenant_id, alias),
@@ -761,10 +751,16 @@ CREATE TABLE IF NOT EXISTS resource (
     resource_key varchar(255) NOT NULL,
     search_text varchar(255),
     file_name varchar(255) NOT NULL,
-    data text,
+    data longblob,
     etag varchar(1000),
+    descriptor text,
+    preview longblob,
+    is_public varchar(5) DEFAULT '1',
+    public_resource_key varchar(32),
+    external_id varchar(36),
     PRIMARY KEY (id),
-    unique index  `resource_unq_key`  (tenant_id, resource_type, resource_key)
+    unique index  `resource_unq_key`  (tenant_id, resource_type, resource_key),
+    unique index  `resource_public_key_unq_key` (public_resource_key)
 );
 
 
@@ -787,7 +783,7 @@ CREATE TABLE IF NOT EXISTS edge (
 
 
 CREATE TABLE IF NOT EXISTS edge_event (
-    seq_id INT not null,
+    seq_id BIGINT NOT NULL AUTO_INCREMENT,
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
     edge_id varchar(36),
@@ -797,11 +793,9 @@ CREATE TABLE IF NOT EXISTS edge_event (
     edge_event_action varchar(255),
     body text,
     tenant_id varchar(36),
-    ts bigint NOT NULL
-) PARTITION BY RANGE (created_time)
-PARTITIONS 1
-(PARTITION `edge_event_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    ts bigint NOT NULL,
+    PRIMARY KEY (seq_id)
+);
 
 CREATE TABLE IF NOT EXISTS rpc (
     id varchar(36) NOT NULL,
@@ -896,14 +890,13 @@ CREATE TABLE IF NOT EXISTS notification (
     request_id VARChar(36) NULL,
     recipient_id VARChar(36) NOT NULL,
     type VARCHAR(50) NOT NULL,
+    delivery_method VARCHAR(50) NOT NULL DEFAULT 'WEB',
     subject VARCHAR(255),
     body VARCHAR(1000) NOT NULL,
     additional_config VARCHAR(1000),
-    status VARCHAR(32)
-)  PARTITION BY RANGE (created_time)
-PARTITIONS 1
-(PARTITION `notification_1696118400000` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+    status VARCHAR(32),
+    PRIMARY KEY (id)
+);
 
 /*
     CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES tb_user(id) ON DELETE CASCADE,
@@ -937,11 +930,9 @@ CREATE TABLE ts_kv (
   str_v text,
   long_v int8,
   dbl_v float,
-  json_v json
-) PARTITION BY RANGE (ts)
-PARTITIONS 1
-(PARTITION `ts_kv_2023_10` VALUES LESS THAN (1698796800000) MAX_ROWS = 0 MIN_ROWS = 0 )
-;
+  json_v json,
+  PRIMARY KEY (entity_id, `key`, ts)
+);
 
 
 /*-------------------------------------------
@@ -984,7 +975,7 @@ CREATE OR REPLACE VIEW device_info_active_attribute_view AS
 SELECT d.*
        , c.title as customer_title
        , ( case 
-             c.additional_info->'$.description' when 't' then 1 when '1' then 1 else 0 end) as customer_is_public
+             JSON_UNQUOTE(JSON_EXTRACT(c.additional_info, '$.isPublic')) when 'true' then 1 when '1' then 1 else 0 end) as customer_is_public
        , d.type as device_profile_name
        , COALESCE(da.bool_v, FALSE) as active
 FROM device d
@@ -995,7 +986,7 @@ CREATE OR REPLACE VIEW device_info_active_ts_view AS
 SELECT d.*
        , c.title as customer_title
        , ( case 
-             c.additional_info->'$.description' when 't' then 1 when '1' then 1 else 0 end) as customer_is_public
+             JSON_UNQUOTE(JSON_EXTRACT(c.additional_info, '$.isPublic')) when 'true' then 1 when '1' then 1 else 0 end) as customer_is_public
        , d.type as device_profile_name
        , COALESCE(dt.bool_v, FALSE) as active
 FROM device d
@@ -1004,9 +995,14 @@ FROM device d
 
 CREATE OR REPLACE VIEW device_info_view AS SELECT * FROM device_info_active_attribute_view;
 
+CREATE OR REPLACE VIEW widget_type_info_view AS
+SELECT t.*, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(t.descriptor, '$.type')), '') AS widget_type
+FROM widget_type t;
+
 /*-------------------------------------------
 ----------函数及存储过程------------------------
 ------------------------------------------- */
+DELIMITER $$
 CREATE FUNCTION `acknowledge_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
 BEGIN
     DECLARE  acknowledged1 VARCHAR(5);
@@ -1014,8 +1010,8 @@ BEGIN
     declare i int default 0;
     declare result text;
     declare old text;
-
-    create TEMPORARY TABLE alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
+    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
+    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
     IF i<=0  THEN
                 drop TEMPORARY TABLE alarm_tmp;
@@ -1039,7 +1035,7 @@ BEGIN
         drop TEMPORARY TABLE alarm_tmp;
     RETURN result;
         
-END;
+END$$
 
 
 CREATE FUNCTION `assign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`u_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
@@ -1048,8 +1044,8 @@ BEGIN
     declare modified varchar(5) default 'false';
     declare i int default 0;
     declare result text;
-
-    create TEMPORARY TABLE alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
+    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
+    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
     IF i<=0  THEN
                 drop TEMPORARY TABLE alarm_tmp;
@@ -1068,7 +1064,7 @@ BEGIN
         drop TEMPORARY TABLE alarm_tmp;
     RETURN result;
         
-END;
+END$$
 
 CREATE  FUNCTION `clear_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint,`a_details` text) RETURNS text CHARSET utf8mb4
 BEGIN
@@ -1076,8 +1072,8 @@ BEGIN
     declare isCleared varchar(5) default 'false';
     declare i int default 0;
     declare result text;
-
-    create TEMPORARY TABLE alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
+    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
+    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
     IF i<=0  THEN
                 drop TEMPORARY TABLE alarm_tmp;
@@ -1100,9 +1096,9 @@ BEGIN
         drop TEMPORARY TABLE alarm_tmp;
     RETURN result;
         
-END;
+END$$
 
-CREATE  FUNCTION `create_or_update_archive_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255), `a_creation_enabled` varchar(5)) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `create_or_update_active_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255), `a_creation_enabled` varchar(5)) RETURNS text CHARSET utf8mb4
 BEGIN
         declare nullId varchar(36) default '13814000-1dd2-11b2-8080-808080808080';
     DECLARE  oldId VARCHAR(36);
@@ -1110,7 +1106,8 @@ BEGIN
         declare i int default 0;
         declare old text;
         declare result text;
-    create TEMPORARY TABLE alarm_tmp SELECT * FROM alarm a WHERE a.originator_id = a_o_id AND a.type = a_type AND a.cleared = false ORDER BY a.start_ts DESC FOR UPDATE;
+    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
+    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.tenant_id = t_id AND a.originator_id = a_o_id AND a.type = a_type AND a.cleared = false ORDER BY a.start_ts DESC FOR UPDATE;
         select count(*) as c into i from alarm_tmp;
     IF i<=0 THEN
         IF LCASE(a_creation_enabled) = 'false' THEN
@@ -1183,7 +1180,7 @@ BEGIN
     END IF;
     drop TEMPORARY TABLE alarm_tmp;
     RETURN result;
-END;
+END$$
 
 CREATE  FUNCTION `unassign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
 BEGIN
@@ -1191,8 +1188,8 @@ BEGIN
     declare modified varchar(5) default 'false';
     declare i int default 0;
     declare result text;
-
-    create TEMPORARY TABLE alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
+    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
+    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
     IF i<=0  THEN
                 drop TEMPORARY TABLE alarm_tmp;
@@ -1211,7 +1208,7 @@ BEGIN
         drop TEMPORARY TABLE alarm_tmp;
     RETURN result;
         
-END;
+END$$
 
 CREATE  FUNCTION `update_alarm`(`t_id` varchar(36), `a_id` varchar(36), `a_severity` varchar(255), `a_start_ts` bigint,`a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255)) RETURNS text CHARSET utf8mb4
 BEGIN
@@ -1220,7 +1217,8 @@ BEGIN
         declare i int default 0;
         declare old text;
         declare result text;
-    create TEMPORARY TABLE alarm_tmp SELECT * FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id  FOR UPDATE;
+    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
+    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id  FOR UPDATE;
         select count(*) as c into i from alarm_tmp;
     IF i<=0 THEN
                 drop TEMPORARY TABLE alarm_tmp;
@@ -1261,175 +1259,15 @@ BEGIN
             END IF;
     drop TEMPORARY TABLE alarm_tmp;
     RETURN result;
-END;
+END$$
 
-CREATE PROCEDURE `drop_partitions_by_system_ttl`(`partition_type` varchar(200), `system_ttl` bigint, INOUT `deleted` bigint)
-BEGIN
-    DECLARE ts bigint;
-    DECLARE partition_by_max_ttl_month varchar(100);
-    DECLARE partition_by_max_ttl_day varchar(100);
-    DECLARE partition_by_max_ttl_year varchar(100);
-    DECLARE current_partition  varchar(100);
-    DECLARE partition_year integer;
-    DECLARE partition_month integer;
-    DECLARE partition_day integer;
-    DECLARE date_string varchar(20);
-    DECLARE temp varchar(100);
-
-    IF system_ttl IS NOT NULL AND system_ttl > 0 THEN
-        begin
-            set ts= UNIX_TIMESTAMP(CURRENT_TIMESTAMP()) - system_ttl;
-            set date_string=FROM_UNIXTIME(ts,'%Y%m%d');
-            set current_partition= (case partition_type WHEN 'DAYS' then CONCAT('ts_kv_' , substr(date_string,1,4) , '_' , substr(date_string,5,2) , '_' , substr(date_string,7,2))
-                when 'MONTHS' THEN concat('ts_kv_' , substr(date_string,1,4) , '_' , substr(date_string,5,2))
-                when 'YEARS' THEN concat('ts_kv_' , substr(date_string,1,4)) else null end);
-            set partition_by_max_ttl_year = substr(date_string,1,4);
-            set partition_by_max_ttl_month = substr(date_string,5,2);
-            set partition_by_max_ttl_day = substr(date_string,7,2);
-
-            IF current_partition IS NOT NULL THEN
-                begin
-                
-                    IF partition_by_max_ttl_year IS NULL THEN
-                            -- throw exception
-                            set ts=1;
-                    ELSE
-                        begin
-                        
-                            IF partition_type = 'YEARS' THEN
-                                begin
-                                    DECLARE cursor_year CURSOR FOR 
-                                    select partition_name FROM information_schema.PARTITIONS WHERE TABLE_NAME like 'ts_kv%' and TABLE_NAME!='ts_kv_latest' 
-                                        and TABLE_NAME!='ts_kv_dictionary' and TABLE_NAME!='ts_kv_indefinite' and partition_name!=current_partition;
-                                    open cursor_year;
-                                    yearLoop:loop
-                                        FETCH cursor_year into temp;
-                                        set partition_year:=SUBSTRING_INDEX(temp,'_',-1) + 0;
-                                        if partition_year< partition_by_max_ttl_year then
-                                            ALTER TABLE ts_kv DROP PARTITION temp;
-                                            set deleted=deleted+1;
-                                        end if;
-                                    end loop;
-                                    CLOSE cursor_year;
-                                end;
-                            ELSEIF partition_type = 'MONTHS' THEN
-                                begin
-                                    IF partition_by_max_ttl_month IS NULL THEN
-                                            -- throw exception
-                                            set ts=2;
-                                    ELSE
-                                        begin
-                                            DECLARE cursor_month CURSOR FOR select partition_name FROM information_schema.PARTITIONS WHERE TABLE_NAME like 'ts_kv%' and TABLE_NAME!='ts_kv_latest' 
-                                                and TABLE_NAME!='ts_kv_dictionary' and TABLE_NAME!='ts_kv_indefinite' and partition_name!=current_partition;
-                                            open cursor_month;
-                                            monthLoop:loop
-                                            FETCH cursor_month into temp;
-                                                set partition_year=REPLACE(SUBSTRING_INDEX(temp,'_',-2),'_','') + 0;
-                                                if partition_year< concat(partition_by_max_ttl_year,partition_by_max_ttl_month) + 0 then
-                                                    ALTER TABLE ts_kv DROP PARTITION temp;
-                                                    set deleted=deleted+1;
-                                                end if;
-                                            end loop;
-                                            CLOSE cursor_month;
-                                        end;
-                                    END IF;
-                                end;
-                            ELSE
-                                begin
-                                    IF partition_type = 'DAYS' THEN
-                                        begin
-                                            IF partition_by_max_ttl_month IS NULL THEN
-                                                set ts=3;
-                                            ELSE
-                                                begin
-                                                    IF partition_by_max_ttl_day IS NULL THEN
-                                                        set ts=4;
-                                                    ELSE
-                                                        begin
-                                                            DECLARE cursor_day CURSOR FOR select partition_name FROM information_schema.PARTITIONS WHERE TABLE_NAME like 'ts_kv%' and TABLE_NAME!='ts_kv_latest' 
-                                                                and TABLE_NAME!='ts_kv_dictionary' and TABLE_NAME!='ts_kv_indefinite' and partition_name!=current_partition;
-                                                            open cursor_day;
-                                                            monthLoop:loop
-                                                            FETCH cursor_day into temp;
-                                                                set partition_year=REPLACE(SUBSTRING_INDEX(temp,'_',-3),'_','') + 0;
-                                                                if partition_year< concat(partition_by_max_ttl_year,partition_by_max_ttl_month,partition_by_max_ttl_day) + 0 then
-                                                                    ALTER TABLE ts_kv DROP PARTITION temp;
-                                                                    set deleted=deleted+1;
-                                                                end if;
-                                                            end loop;
-                                                            CLOSE cursor_day;
-                                                        end;
-                                                    END IF;
-                                                end;
-                                            END IF;
-                                        end;
-                                    END IF;
-                                end;
-                            END IF;
-
-                            
-                        end;    
-                    END IF;
-                    
-                end;
-            END IF;
-            
-        end;
-    END IF;
-END;
-
-
-CREATE PROCEDURE `ts_kv_insert_on_conflict_do_update`(IN entity_id VARCHAR(36), IN key_1 INT,IN ts BIGINT, IN bool_v VARCHAR(5) , IN str_v TEXT, IN long_v BIGINT, IN dbl_v FLOAT, IN json_v JSON )
-BEGIN 
-SET @IF_PRESENT=(SELECT COUNT(*) FROM ts_kv WHERE entity_id = entity_id AND `key`=key_1 AND ts=ts );
-
-IF (@IF_PRESENT= 0) THEN
-INSERT INTO ts_kv (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v, json_v) VALUES (entity_id,key_1, ts, bool_v, str_v, long_v, dbl_v, cast(json_v AS json));
-
-
-
-
-ELSEIF (@IF_PRESENT >=1) THEN
-UPDATE ts_kv SET bool_v = bool_v, str_v = str_v, long_v = long_v, dbl_v = long_v, json_v = cast(json_v AS json) WHERE entity_id = entity_id AND `key`=key_1 AND ts=ts ;
-
-END IF;
-END;
-
-
-CREATE PROCEDURE `ts_kv_latest_insert_or_update_by_latest_ts`(
-IN entity_id VARCHAR(36), IN key_1 INT,IN ts BIGINT, IN bool_v VARCHAR(5) , IN str_v TEXT, IN long_v BIGINT, IN dbl_v FLOAT, IN json_v JSON )
-BEGIN 
-SET @IF_PRESENT=(SELECT COUNT(*) FROM ts_kv_latest WHERE entity_id = entity_id AND `key`=key_1 );
-
-IF (@IF_PRESENT= 0) THEN
-INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v, json_v) VALUES (entity_id,key_1, ts, bool_v, str_v, long_v, dbl_v, cast(json_v AS json));
-
-
-ELSEIF (@IF_PRESENT >=1) THEN
-UPDATE ts_kv_latest SET ts = ts,bool_v = bool_v, str_v = str_v, long_v = long_v, dbl_v = long_v, json_v = cast(json_v AS json) WHERE entity_id = entity_id AND `key`=key_1 AND ts <=ts ;
-
-END IF;
-END;
-
-CREATE PROCEDURE `create_partition_if_not_exists`(IN table_name VARCHAR(255), IN table_name_partition_date VARCHAR(255), IN partition_end VARCHAR(255) )
-BEGIN
-SET @IF_PRESENT=(SELECT COUNT(*) FROM (SELECT PARTITION_NAME FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_NAME = table_name ) a WHERE a.PARTITION_NAME=table_name_partition_date);
-
-IF (@IF_PRESENT= 0) THEN
-SET @sql_alter_table =CONCAT('ALTER TABLE ',table_name,' ADD PARTITION (PARTITION ',table_name_partition_date,' VALUES LESS THAN(',partition_end,'))');
-
-PREPARE sql_alter_table FROM @sql_alter_table; 
-EXECUTE sql_alter_table;
-DEALLOCATE PREPARE sql_alter_table;
-END IF;
-END;
-
+DELIMITER ;
 
 /*
 ------------插入初始数据-----------------
 */
 
-INSERT INTO tb_schema_settings (schema_version) VALUES (3006000);
+INSERT INTO tb_schema_settings (schema_version) VALUES (3006004);
 INSERT INTO `admin_settings`(`id`, `tenant_id`, `created_time`, `json_value`, `key`) VALUES ('823bbf50-6e65-11ee-aec3-b10f1a838615', '13814000-1dd2-11b2-8080-808080808080', 1697709275077, '{\"baseUrl\":\"http://localhost:8080\",\"prohibitDifferentUrl\":false}', 'general');
 INSERT INTO `admin_settings`(`id`, `tenant_id`, `created_time`, `json_value`, `key`) VALUES ('823de230-6e65-11ee-aec3-b10f1a838615', '13814000-1dd2-11b2-8080-808080808080', 1697709275091, '{\"mailFrom\":\"ThingsBoard <sysadmin@localhost.localdomain>\",\"smtpProtocol\":\"smtp\",\"smtpHost\":\"localhost\",\"smtpPort\":\"25\",\"timeout\":\"10000\",\"enableTls\":false,\"username\":\"\",\"password\":\"\",\"tlsVersion\":\"TLSv1.2\",\"enableProxy\":false,\"showChangePassword\":false}', 'mail');
 INSERT INTO `admin_settings`(`id`, `tenant_id`, `created_time`, `json_value`, `key`) VALUES ('8243fcb0-6e65-11ee-aec3-b10f1a838615', '13814000-1dd2-11b2-8080-808080808080', 1697709275131, '{\"tokenExpirationTime\":9000,\"refreshTokenExpTime\":604800,\"tokenIssuer\":\"thingsboard.io\",\"tokenSigningKey\":\"ZFNSdVU5VGtEUjhVZHlYbjZaQzhNZ0xRckh1NmVMaTVwZlY3Y3RWenhmYTBPRnF5Mko1UjRBMFNubXRyenVIQw==\"}', 'jwt');

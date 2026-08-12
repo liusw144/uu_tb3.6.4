@@ -1,0 +1,46 @@
+#
+# Copyright © 2016-2024 The Thingsboard Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+
+version: '3.0'
+
+services:
+  mysql:
+    restart: always
+    image: "mysql:5.7.44"
+    ports:
+      - "3306"
+    environment:
+      MYSQL_DATABASE: thingsboard
+      MYSQL_ROOT_PASSWORD: root
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - ./tb-node/mysql:/var/lib/mysql
+  tb-core1:
+    env_file:
+      - tb-node.mysql.env
+    depends_on:
+      - mysql
+  tb-core2:
+    env_file:
+      - tb-node.mysql.env
+    depends_on:
+      - mysql
+  tb-rule-engine1:
+    env_file:
+      - tb-node.mysql.env
+    depends_on:
+      - mysql
+  tb-rule-engine2:
+    env_file:
+      - tb-node.mysql.env
+    depends_on:
+      - mysql

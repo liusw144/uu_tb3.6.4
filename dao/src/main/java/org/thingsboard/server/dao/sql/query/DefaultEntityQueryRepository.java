@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,6 @@ package org.thingsboard.server.dao.sql.query;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -107,7 +106,7 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
             " END as email";
     private static final String SELECT_CUSTOMER_ID = "CASE" +
             " WHEN entity.entity_type = 'TENANT'" +
-            " THEN UUID('" + TenantId.NULL_UUID + "')" +
+            " THEN '" + TenantId.NULL_UUID + "'" +
             " WHEN entity.entity_type = 'CUSTOMER' THEN entity_id" +
             " WHEN entity.entity_type = 'USER'" +
             " THEN (select customer_id from tb_user where id = entity_id)" +
@@ -267,54 +266,6 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
 
     public static EntityType[] RELATION_QUERY_ENTITY_TYPES = new EntityType[]{
             EntityType.TENANT, EntityType.CUSTOMER, EntityType.USER, EntityType.DASHBOARD, EntityType.ASSET, EntityType.DEVICE, EntityType.ENTITY_VIEW};
-
-    private static final String HIERARCHICAL_QUERY_TEMPLATE = " FROM (WITH RECURSIVE related_entities(from_id, from_type, to_id, to_type, lvl, path) AS (" +
-            " SELECT from_id, from_type, to_id, to_type," +
-            "        1 as lvl," +
-            "        ARRAY[$in_id] as path" + // initial path
-            " FROM relation " +
-            " WHERE $in_id $rootIdCondition and $in_type = :relation_root_type and relation_type_group = 'COMMON'" +
-            " GROUP BY from_id, from_type, to_id, to_type, lvl, path" +
-            " UNION ALL" +
-            " SELECT r.from_id, r.from_type, r.to_id, r.to_type," +
-            "        (re.lvl + 1) as lvl, " +
-            "        (re.path || ARRAY[r.$in_id]) as path" +
-            " FROM relation r" +
-            " INNER JOIN related_entities re ON" +
-            " r.$in_id = re.$out_id and r.$in_type = re.$out_type and" +
-            " relation_type_group = 'COMMON' " +
-            " AND r.$in_id NOT IN (SELECT * FROM unnest(re.path)) " +
-            " %s" +
-            " GROUP BY r.from_id, r.from_type, r.to_id, r.to_type, (re.lvl + 1), (re.path || ARRAY[r.$in_id])" +
-            " )" +
-            " SELECT re.$out_id entity_id, re.$out_type entity_type, $parenIdExp max(r_int.lvl) lvl" +
-            " from related_entities r_int" +
-            "  INNER JOIN relation re ON re.from_id = r_int.from_id AND re.from_type = r_int.from_type" +
-            "                         AND re.to_id = r_int.to_id AND re.to_type = r_int.to_type" +
-            "                         AND re.relation_type_group = 'COMMON'" +
-            " %s GROUP BY entity_id, entity_type $parenIdSelection) entity";
-
-    private static final String HIERARCHICAL_TO_QUERY_TEMPLATE = HIERARCHICAL_QUERY_TEMPLATE
-            .replace("$parenIdExp", "")
-            .replace("$parenIdSelection", "")
-            .replace("$in", "to").replace("$out", "from")
-            .replace("$rootIdCondition", "= :relation_root_id");
-    private static final String HIERARCHICAL_TO_MR_QUERY_TEMPLATE = HIERARCHICAL_QUERY_TEMPLATE
-            .replace("$parenIdExp", "re.$in_id parent_id, ")
-            .replace("$parenIdSelection", ", parent_id")
-            .replace("$in", "to").replace("$out", "from")
-            .replace("$rootIdCondition", "in (:relation_root_ids)");
-
-    private static final String HIERARCHICAL_FROM_QUERY_TEMPLATE = HIERARCHICAL_QUERY_TEMPLATE
-            .replace("$parenIdExp", "")
-            .replace("$parenIdSelection", "")
-            .replace("$in", "from").replace("$out", "to")
-            .replace("$rootIdCondition", "= :relation_root_id");
-    private static final String HIERARCHICAL_FROM_MR_QUERY_TEMPLATE = HIERARCHICAL_QUERY_TEMPLATE
-            .replace("$parenIdExp", "re.$in_id parent_id, ")
-            .replace("$parenIdSelection", ", parent_id")
-            .replace("$in", "from").replace("$out", "to")
-            .replace("$rootIdCondition", "in (:relation_root_ids)");
 
     @Getter
     @Value("${sql.relations.max_level:50}")
@@ -638,11 +589,10 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
 
     private String entitySearchQuery(QueryContext ctx, EntitySearchQueryFilter entityFilter, EntityType entityType, List<String> types) {
         EntityId rootId = entityFilter.getRootEntity();
-        String lvlFilter = getLvlFilter(entityFilter.getMaxLevel());
         String selectFields = "SELECT tenant_id, customer_id, id, created_time, type, name, additional_info "
                 + (entityType.equals(EntityType.ENTITY_VIEW) ? "" : ", label ")
                 + "FROM " + entityType.name() + " WHERE id in ( SELECT entity_id";
-        String from = getQueryTemplate(entityFilter.getDirection(), false);
+        String from = getQueryTemplate(entityFilter.getDirection(), false, entityFilter.getMaxLevel());
         String whereFilter = " WHERE";
         if (!StringUtils.isEmpty(entityFilter.getRelationType())) {
             ctx.addStringParameter("where_relation_type", entityFilter.getRelationType());
@@ -663,7 +613,7 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
             notExistsPart.append(")");
             whereFilter += " and ( r_int.lvl = " + entityFilter.getMaxLevel() + " OR " + notExistsPart.toString() + ")";
         }
-        from = String.format(from, lvlFilter, whereFilter);
+        from = String.format(from, whereFilter);
         String query = "( " + selectFields + from + ")";
         if (types != null && !types.isEmpty()) {
             query += " and type in (:relation_sub_types)";
@@ -678,7 +628,6 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
 
     private String relationQuery(QueryContext ctx, RelationsQueryFilter entityFilter) {
         EntityId rootId = entityFilter.getRootEntity();
-        String lvlFilter = getLvlFilter(entityFilter.getMaxLevel());
         String selectFields = SELECT_TENANT_ID + ", " + SELECT_CUSTOMER_ID
                 + ", " + SELECT_CREATED_TIME + ", " +
                 " entity.entity_id as id,"
@@ -688,7 +637,7 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
                 SELECT_ADDRESS + ", " + SELECT_ADDRESS_2 + ", " + SELECT_ZIP + ", " + SELECT_PHONE + ", " +
                 SELECT_ADDITIONAL_INFO + (entityFilter.isMultiRoot() ? (", " + SELECT_RELATED_PARENT_ID) : "") +
                 ", entity.entity_type as entity_type";
-        String from = getQueryTemplate(entityFilter.getDirection(), entityFilter.isMultiRoot());
+        String from = getQueryTemplate(entityFilter.getDirection(), entityFilter.isMultiRoot(), entityFilter.getMaxLevel());
 
         if (entityFilter.isMultiRoot()) {
             ctx.addUuidListParameter("relation_root_ids", entityFilter.getMultiRootEntityIds().stream().map(UUID::fromString).collect(Collectors.toList()));
@@ -749,7 +698,7 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
             notExistsPart.append(")");
             whereFilter.append(" and ( r_int.lvl = ").append(entityFilter.getMaxLevel()).append(" OR ").append(notExistsPart.toString()).append(")");
         }
-        from = String.format(from, lvlFilter, " WHERE " + whereFilter);
+        from = String.format(from, " WHERE " + whereFilter);
         return "( " + selectFields + from + ")";
     }
 
@@ -789,20 +738,52 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
         return (maxLevel <= 0 || maxLevel > this.maxLevelAllowed) ? this.maxLevelAllowed : maxLevel;
     }
 
-    private String getQueryTemplate(EntitySearchDirection direction, boolean isMultiRoot) {
-        String from;
-        if (direction.equals(EntitySearchDirection.FROM)) {
-            from = isMultiRoot ? HIERARCHICAL_FROM_MR_QUERY_TEMPLATE : HIERARCHICAL_FROM_QUERY_TEMPLATE;
-        } else {
-            from = isMultiRoot ? HIERARCHICAL_TO_MR_QUERY_TEMPLATE : HIERARCHICAL_TO_QUERY_TEMPLATE;
+    private String getQueryTemplate(EntitySearchDirection direction, boolean isMultiRoot, int requestedMaxLevel) {
+        String in = direction.equals(EntitySearchDirection.FROM) ? "from" : "to";
+        String out = direction.equals(EntitySearchDirection.FROM) ? "to" : "from";
+        String rootCondition = isMultiRoot ? "in (:relation_root_ids)" : "= :relation_root_id";
+        int maxLevel = getMaxLevel(requestedMaxLevel);
+        StringBuilder levels = new StringBuilder();
+        for (int level = 1; level <= maxLevel; level++) {
+            if (level > 1) {
+                levels.append(" UNION ALL ");
+            }
+            levels.append("SELECT r").append(level).append(".from_id, r").append(level).append(".from_type, r")
+                    .append(level).append(".to_id, r").append(level).append(".to_type, ")
+                    .append(level).append(" lvl, r1.").append(in).append("_id parent_id FROM relation r1 ");
+            for (int joinLevel = 2; joinLevel <= level; joinLevel++) {
+                int previousLevel = joinLevel - 1;
+                levels.append("INNER JOIN relation r").append(joinLevel).append(" ON r").append(joinLevel).append(".")
+                        .append(in).append("_id = r").append(previousLevel).append(".").append(out).append("_id AND r")
+                        .append(joinLevel).append(".").append(in).append("_type = r").append(previousLevel).append(".")
+                        .append(out).append("_type AND r").append(joinLevel).append(".relation_type_group = 'COMMON' ");
+            }
+            levels.append("WHERE r1.").append(in).append("_id ").append(rootCondition)
+                    .append(" AND r1.").append(in).append("_type = :relation_root_type AND r1.relation_type_group = 'COMMON' ");
+            if (level > 1) {
+                levels.append("AND FIND_IN_SET(r").append(level).append(".").append(out).append("_id, CONCAT_WS(',', ");
+                for (int pathLevel = 1; pathLevel <= level; pathLevel++) {
+                    if (pathLevel > 1) {
+                        levels.append(", ");
+                    }
+                    levels.append("r").append(pathLevel).append(".").append(in).append("_id");
+                }
+                levels.append(")) = 0 ");
+            }
         }
-        return from;
+        String parentSelection = isMultiRoot ? "re." + in + "_id parent_id, " : "";
+        String parentGroup = isMultiRoot ? ", parent_id" : "";
+        return " FROM (SELECT re." + out + "_id entity_id, re." + out + "_type entity_type, " + parentSelection +
+                "max(r_int.lvl) lvl FROM (" + levels + ") r_int " +
+                "INNER JOIN relation re ON re.from_id = r_int.from_id AND re.from_type = r_int.from_type " +
+                "AND re.to_id = r_int.to_id AND re.to_type = r_int.to_type AND re.relation_type_group = 'COMMON' " +
+                "%s GROUP BY entity_id, entity_type" + parentGroup + ") entity";
     }
 
     private String buildTextSearchQuery(QueryContext ctx, List<EntityKeyMapping> selectionMapping, String searchText) {
         if (!StringUtils.isEmpty(searchText) && !selectionMapping.isEmpty()) {
-            String lowerSearchText = "%" + searchText.toLowerCase() + "%";
-            ctx.addStringParameter("lowerSearchTextParam", lowerSearchText);
+            String sqlSearchText = "%" + searchText + "%";
+            ctx.addStringParameter("lowerSearchTextParam", sqlSearchText);
             List<String> searchAliases = selectionMapping.stream().filter(EntityKeyMapping::isSearchable).map(EntityKeyMapping::getValueAlias).collect(Collectors.toList());
             String searchAliasesExpression;
             if (searchAliases.size() > 1) {
@@ -810,7 +791,7 @@ public class DefaultEntityQueryRepository implements EntityQueryRepository {
             } else {
                 searchAliasesExpression = searchAliases.get(0);
             }
-            return String.format(" WHERE LOWER(%s) LIKE :%s", searchAliasesExpression, "lowerSearchTextParam");
+            return String.format(" WHERE LOWER(%s) LIKE LOWER(:%s)", searchAliasesExpression, "lowerSearchTextParam");
         } else {
             return "";
         }

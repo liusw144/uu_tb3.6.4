@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,6 @@
 package org.thingsboard.server.dao.sql.query;
 
 import lombok.extern.slf4j.Slf4j;
-import org.hibernate.type.PostgresUUIDType;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.id.CustomerId;
@@ -30,8 +29,6 @@ import java.util.UUID;
 
 @Slf4j
 public class QueryContext implements SqlParameterSource {
-    private static final PostgresUUIDType UUID_TYPE = new PostgresUUIDType();//
-
     private final QuerySecurityContext securityCtx;
     private final StringBuilder query;
     private final Map<String, Parameter> params;
@@ -90,10 +87,6 @@ public class QueryContext implements SqlParameterSource {
         return params.keySet().toArray(new String[]{});
     }
 
-//    public void addUuidParameter(String name, UUID value) {
-//        addParameter(name, value, UUID_TYPE.sqlType(), UUID_TYPE.getName());
-//    }
-
     public void addUuidParameter(String name, UUID value) {
         addParameter(name, value, Types.VARCHAR, "UUID");
     }
@@ -119,7 +112,7 @@ public class QueryContext implements SqlParameterSource {
     }
 
     public void addUuidListParameter(String name, List<UUID> value) {
-        addParameter(name, value, UUID_TYPE.sqlType(), UUID_TYPE.getName());
+        addParameter(name, value, Types.VARCHAR, "UUID");
     }
 
     public String getQuery() {

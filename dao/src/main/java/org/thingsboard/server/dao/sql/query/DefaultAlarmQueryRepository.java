@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -178,19 +178,17 @@ public class DefaultAlarmQueryRepository implements AlarmQueryRepository {
                     wherePart.append(" a.originator_id in (:entity_ids)");
                 }
             } else {
-                joinPart.append(" inner join (select * from (VALUES");
+                joinPart.append(" inner join (");
                 int entityIdIdx = 0;
                 int lastEntityIdIdx = orderedEntityIds.size() - 1;
                 for (EntityId entityId : orderedEntityIds) {
-                    joinPart.append("(uuid('").append(entityId.getId().toString()).append("'), ").append(entityIdIdx).append(")");
+                    joinPart.append("select '").append(entityId.getId().toString()).append("' id, ").append(entityIdIdx).append(" priority");
                     if (entityIdIdx != lastEntityIdIdx) {
-                        joinPart.append(",");
-                    } else {
-                        joinPart.append(")");
+                        joinPart.append(" union all ");
                     }
                     entityIdIdx++;
                 }
-                joinPart.append(" as e(id, priority)) e ");
+                joinPart.append(") e ");
                 if (pageLink.isSearchPropagatedAlarms()) {
                     if (textSearchQuery.isEmpty()) {
                         joinPart.append("on ea.entity_id = e.id");
@@ -406,7 +404,7 @@ public class DefaultAlarmQueryRepository implements AlarmQueryRepository {
                     .map(mapping -> {
                                 String paramName = mapping + "_lowerSearchText";
                                 ctx.addStringParameter(paramName, lowerSearchText);
-                                return String.format("LOWER(cast(%s as varchar)) LIKE concat('%%', :%s, '%%')", mapping, paramName);
+                                return String.format("lower(cast(%s as char)) LIKE lower(concat('%%', :%s, '%%'))", mapping, paramName);
                             }
                     ).collect(Collectors.toList());
             return String.format("%s", String.join(" or ", searchPredicates));

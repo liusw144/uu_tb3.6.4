@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -66,21 +66,6 @@ public class EventInsertRepository {
 
     @PostConstruct
     public void init() {
-//        insertStmtMap.put(EventType.ERROR, "INSERT INTO " + EventType.ERROR.getTable() +
-//                " (id, tenant_id, ts, entity_id, service_id, e_method, e_error) " +
-//                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
-//        insertStmtMap.put(EventType.LC_EVENT, "INSERT INTO " + EventType.LC_EVENT.getTable() +
-//                " (id, tenant_id, ts, entity_id, service_id, e_type, e_success, e_error) " +
-//                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
-//        insertStmtMap.put(EventType.STATS, "INSERT INTO " + EventType.STATS.getTable() +
-//                " (id, tenant_id, ts, entity_id, service_id, e_messages_processed, e_errors_occurred) " +
-//                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
-//        insertStmtMap.put(EventType.DEBUG_RULE_NODE, "INSERT INTO " + EventType.DEBUG_RULE_NODE.getTable() +
-//                " (id, tenant_id, ts, entity_id, service_id, e_type, e_entity_id, e_entity_type, e_msg_id, e_msg_type, e_data_type, e_relation_type, e_data, e_metadata, e_error) " +
-//                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
-//        insertStmtMap.put(EventType.DEBUG_RULE_CHAIN, "INSERT INTO " + EventType.DEBUG_RULE_CHAIN.getTable() +
-//                " (id, tenant_id, ts, entity_id, service_id, e_message, e_error) " +
-//                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;");
         insertStmtMap.put(EventType.ERROR, "INSERT INTO " + EventType.ERROR.getTable() +
                 " (id, tenant_id, ts, entity_id, service_id, e_method, e_error) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?);");

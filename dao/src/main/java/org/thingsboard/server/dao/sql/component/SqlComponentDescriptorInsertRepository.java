@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,37 +21,23 @@ import org.thingsboard.server.dao.model.sql.ComponentDescriptorEntity;
 @Repository
 public class SqlComponentDescriptorInsertRepository extends AbstractComponentDescriptorInsertRepository {
 
-    private static final String ID = "id = :id";
-    private static final String CLAZZ_CLAZZ = "clazz = :clazz";
-
-    private static final String P_KEY_CONFLICT_STATEMENT = "(id)";
-    private static final String UNQ_KEY_CONFLICT_STATEMENT = "(clazz)";
-
-    private static final String ON_P_KEY_CONFLICT_UPDATE_STATEMENT = getUpdateStatement(CLAZZ_CLAZZ);
-    private static final String ON_UNQ_KEY_CONFLICT_UPDATE_STATEMENT = getUpdateStatement(ID);
-
-    private static final String INSERT_OR_UPDATE_ON_P_KEY_CONFLICT = getInsertOrUpdateStatement(P_KEY_CONFLICT_STATEMENT, ON_P_KEY_CONFLICT_UPDATE_STATEMENT);
-    private static final String INSERT_OR_UPDATE_ON_UNQ_KEY_CONFLICT = getInsertOrUpdateStatement(UNQ_KEY_CONFLICT_STATEMENT, ON_UNQ_KEY_CONFLICT_UPDATE_STATEMENT);
+    private static final String INSERT_OR_UPDATE =
+            "INSERT INTO component_descriptor (id, created_time, actions, clazz, configuration_descriptor, configuration_version, name, scope, type, clustering_mode, has_queue_name) " +
+                    "VALUES (:id, :created_time, :actions, :clazz, :configuration_descriptor, :configuration_version, :name, :scope, :type, :clustering_mode, :has_queue_name) " +
+                    "ON DUPLICATE KEY UPDATE id = VALUES(id), created_time = VALUES(created_time), actions = VALUES(actions), " +
+                    "clazz = VALUES(clazz), configuration_descriptor = VALUES(configuration_descriptor), " +
+                    "configuration_version = VALUES(configuration_version), name = VALUES(name), scope = VALUES(scope), " +
+                    "type = VALUES(type), clustering_mode = VALUES(clustering_mode), has_queue_name = VALUES(has_queue_name)";
 
     @Override
     public ComponentDescriptorEntity saveOrUpdate(ComponentDescriptorEntity entity) {
-        return saveAndGet(entity, INSERT_OR_UPDATE_ON_P_KEY_CONFLICT, INSERT_OR_UPDATE_ON_UNQ_KEY_CONFLICT);
+        return saveAndGet(entity, INSERT_OR_UPDATE, INSERT_OR_UPDATE);
     }
 
     @Override
     protected ComponentDescriptorEntity doProcessSaveOrUpdate(ComponentDescriptorEntity entity, String query) {
-        return (ComponentDescriptorEntity) getQuery(entity, query).getSingleResult();
-    }
-
-    private static String getInsertOrUpdateStatement(String conflictKeyStatement, String updateKeyStatement) {
-        return "INSERT INTO component_descriptor (id, created_time, actions, clazz, configuration_descriptor, configuration_version, name, scope, type, clustering_mode) VALUES (:id, :created_time, :actions, :clazz, :configuration_descriptor, :configuration_version, :name, :scope, :type, :clustering_mode) ON CONFLICT " + conflictKeyStatement + " DO UPDATE SET " + updateKeyStatement + " returning *";
-    }
-
-//    private static String getInsertOrUpdateStatement(String conflictKeyStatement, String updateKeyStatement) {
-//        return "INSERT INTO component_descriptor (id, created_time, actions, clazz, configuration_descriptor, configuration_version, name, scope, type, clustering_mode) VALUES (:id, :created_time, :actions, :clazz, cast( :configuration_descriptor as json), :configuration_version, :name, :scope, :type, :clustering_mode)";
-//    }
-
-    private static String getUpdateStatement(String id) {
-        return "actions = :actions, " + id + ",created_time = :created_time, configuration_descriptor = :configuration_descriptor, configuration_version = :configuration_version, name = :name, scope = :scope, type = :type, clustering_mode = :clustering_mode";
+        getQuery(entity, query).executeUpdate();
+        entityManager.clear();
+        return entityManager.find(ComponentDescriptorEntity.class, entity.getUuid());
     }
 }

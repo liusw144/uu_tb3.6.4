@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -54,34 +54,34 @@ public interface RuleNodeDebugEventRepository extends EventRepository<RuleNodeDe
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
-                    "AND (:eventType IS NULL OR e.e_type ILIKE concat('%', :eventType, '%')) " +
-                    "AND (:eventEntityId IS NULL OR e.e_entity_id = uuid(:eventEntityId)) " +
-                    "AND (:eventEntityType IS NULL OR e.e_entity_type ILIKE concat('%', :eventEntityType, '%')) " +
-                    "AND (:msgId IS NULL OR e.e_msg_id = uuid(:msgId)) " +
-                    "AND (:msgType IS NULL OR e.e_msg_type ILIKE concat('%', :msgType, '%')) " +
-                    "AND (:relationType IS NULL OR e.e_relation_type ILIKE concat('%', :relationType, '%')) " +
-                    "AND (:data IS NULL OR e.e_data ILIKE concat('%', :data, '%')) " +
-                    "AND (:metadata IS NULL OR e.e_metadata ILIKE concat('%', :metadata, '%')) " +
+                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
+                    "AND (:eventType IS NULL OR e.e_type LIKE concat('%', :eventType, '%')) " +
+                    "AND (:eventEntityId IS NULL OR e.e_entity_id = :eventEntityId) " +
+                    "AND (:eventEntityType IS NULL OR e.e_entity_type LIKE concat('%', :eventEntityType, '%')) " +
+                    "AND (:msgId IS NULL OR e.e_msg_id = :msgId) " +
+                    "AND (:msgType IS NULL OR e.e_msg_type LIKE concat('%', :msgType, '%')) " +
+                    "AND (:relationType IS NULL OR e.e_relation_type LIKE concat('%', :relationType, '%')) " +
+                    "AND (:data IS NULL OR e.e_data LIKE concat('%', :data, '%')) " +
+                    "AND (:metadata IS NULL OR e.e_metadata LIKE concat('%', :metadata, '%')) " +
                     "AND ((:isError = FALSE) OR e.e_error IS NOT NULL) " +
-                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
+                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
             ,
             countQuery = "SELECT count(*) FROM rule_node_debug_event e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
-                    "AND (:eventType IS NULL OR e.e_type ILIKE concat('%', :eventType, '%')) " +
-                    "AND (:eventEntityId IS NULL OR e.e_entity_id = uuid(:eventEntityId)) " +
-                    "AND (:eventEntityType IS NULL OR e.e_entity_type ILIKE concat('%', :eventEntityType, '%')) " +
-                    "AND (:msgId IS NULL OR e.e_msg_id = uuid(:msgId)) " +
-                    "AND (:msgType IS NULL OR e.e_msg_type ILIKE concat('%', :msgType, '%')) " +
-                    "AND (:relationType IS NULL OR e.e_relation_type ILIKE concat('%', :relationType, '%')) " +
-                    "AND (:data IS NULL OR e.e_data ILIKE concat('%', :data, '%')) " +
-                    "AND (:metadata IS NULL OR e.e_metadata ILIKE concat('%', :metadata, '%')) " +
+                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
+                    "AND (:eventType IS NULL OR e.e_type LIKE concat('%', :eventType, '%')) " +
+                    "AND (:eventEntityId IS NULL OR e.e_entity_id = :eventEntityId) " +
+                    "AND (:eventEntityType IS NULL OR e.e_entity_type LIKE concat('%', :eventEntityType, '%')) " +
+                    "AND (:msgId IS NULL OR e.e_msg_id = :msgId) " +
+                    "AND (:msgType IS NULL OR e.e_msg_type LIKE concat('%', :msgType, '%')) " +
+                    "AND (:relationType IS NULL OR e.e_relation_type LIKE concat('%', :relationType, '%')) " +
+                    "AND (:data IS NULL OR e.e_data LIKE concat('%', :data, '%')) " +
+                    "AND (:metadata IS NULL OR e.e_metadata LIKE concat('%', :metadata, '%')) " +
                     "AND ((:isError = FALSE) OR e.e_error IS NOT NULL) " +
-                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
+                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
     )
     Page<RuleNodeDebugEventEntity> findEvents(@Param("tenantId") UUID tenantId,
                                               @Param("entityId") UUID entityId,
@@ -121,17 +121,17 @@ public interface RuleNodeDebugEventRepository extends EventRepository<RuleNodeDe
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
-                    "AND (:eventType IS NULL OR e.e_type ILIKE concat('%', :eventType, '%')) " +
-                    "AND (:eventEntityId IS NULL OR e.e_entity_id = uuid(:eventEntityId)) " +
-                    "AND (:eventEntityType IS NULL OR e.e_entity_type ILIKE concat('%', :eventEntityType, '%')) " +
-                    "AND (:msgId IS NULL OR e.e_msg_id = uuid(:msgId)) " +
-                    "AND (:msgType IS NULL OR e.e_msg_type ILIKE concat('%', :msgType, '%')) " +
-                    "AND (:relationType IS NULL OR e.e_relation_type ILIKE concat('%', :relationType, '%')) " +
-                    "AND (:data IS NULL OR e.e_data ILIKE concat('%', :data, '%')) " +
-                    "AND (:metadata IS NULL OR e.e_metadata ILIKE concat('%', :metadata, '%')) " +
+                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
+                    "AND (:eventType IS NULL OR e.e_type LIKE concat('%', :eventType, '%')) " +
+                    "AND (:eventEntityId IS NULL OR e.e_entity_id = :eventEntityId) " +
+                    "AND (:eventEntityType IS NULL OR e.e_entity_type LIKE concat('%', :eventEntityType, '%')) " +
+                    "AND (:msgId IS NULL OR e.e_msg_id = :msgId) " +
+                    "AND (:msgType IS NULL OR e.e_msg_type LIKE concat('%', :msgType, '%')) " +
+                    "AND (:relationType IS NULL OR e.e_relation_type LIKE concat('%', :relationType, '%')) " +
+                    "AND (:data IS NULL OR e.e_data LIKE concat('%', :data, '%')) " +
+                    "AND (:metadata IS NULL OR e.e_metadata LIKE concat('%', :metadata, '%')) " +
                     "AND ((:isError = FALSE) OR e.e_error IS NOT NULL) " +
-                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))")
+                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))")
     void removeEvents(@Param("tenantId") UUID tenantId,
                       @Param("entityId") UUID entityId,
                       @Param("startTime") Long startTime,

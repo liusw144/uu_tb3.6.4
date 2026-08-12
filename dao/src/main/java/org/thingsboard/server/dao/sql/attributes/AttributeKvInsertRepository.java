@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,16 +45,11 @@ public abstract class AttributeKvInsertRepository {
     private static final String BATCH_UPDATE = "UPDATE attribute_kv SET str_v = ?, long_v = ?, dbl_v = ?, bool_v = ?, json_v =  cast(? AS json), last_update_ts = ? " +
             "WHERE entity_type = ? and entity_id = ? and attribute_type =? and attribute_key = ?;";
 
-//    private static final String INSERT_OR_UPDATE =
-//            "INSERT INTO attribute_kv (entity_type, entity_id, attribute_type, attribute_key, str_v, long_v, dbl_v, bool_v, json_v, last_update_ts) " +
-//                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?,  cast(? AS json), ?) " +
-//                    "ON CONFLICT (entity_type, entity_id, attribute_type, attribute_key) " +
-//                    "DO UPDATE SET str_v = ?, long_v = ?, dbl_v = ?, bool_v = ?, json_v =  cast(? AS json), last_update_ts = ?;";
-
-    //mysql支持的 REPLACE
     private static final String INSERT_OR_UPDATE =
-            "REPLACE INTO attribute_kv (entity_type, entity_id, attribute_type, attribute_key, str_v, long_v, dbl_v, bool_v, json_v, last_update_ts) " +
-                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?,  cast(? AS json), ?) ;";
+            "INSERT INTO attribute_kv (entity_type, entity_id, attribute_type, attribute_key, str_v, long_v, dbl_v, bool_v, json_v, last_update_ts) " +
+                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON), ?) " +
+                    "ON DUPLICATE KEY UPDATE str_v = VALUES(str_v), long_v = VALUES(long_v), dbl_v = VALUES(dbl_v), " +
+                    "bool_v = VALUES(bool_v), json_v = VALUES(json_v), last_update_ts = VALUES(last_update_ts)";
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;
@@ -132,37 +127,28 @@ public abstract class AttributeKvInsertRepository {
                         ps.setString(4, kvEntity.getId().getAttributeKey());
 
                         ps.setString(5, replaceNullChars(kvEntity.getStrValue()));
-//                        ps.setString(11, replaceNullChars(kvEntity.getStrValue()));
 
                         if (kvEntity.getLongValue() != null) {
                             ps.setLong(6, kvEntity.getLongValue());
-//                            ps.setLong(12, kvEntity.getLongValue());
                         } else {
                             ps.setNull(6, Types.BIGINT);
-//                            ps.setNull(12, Types.BIGINT);
                         }
 
                         if (kvEntity.getDoubleValue() != null) {
                             ps.setDouble(7, kvEntity.getDoubleValue());
-//                            ps.setDouble(13, kvEntity.getDoubleValue());
                         } else {
                             ps.setNull(7, Types.DOUBLE);
-//                            ps.setNull(13, Types.DOUBLE);
                         }
 
                         if (kvEntity.getBooleanValue() != null) {
                             ps.setBoolean(8, kvEntity.getBooleanValue());
-//                            ps.setBoolean(14, kvEntity.getBooleanValue());
                         } else {
                             ps.setNull(8, Types.BOOLEAN);
-//                            ps.setNull(14, Types.BOOLEAN);
                         }
 
                         ps.setString(9, replaceNullChars(kvEntity.getJsonValue()));
-//                        ps.setString(15, replaceNullChars(kvEntity.getJsonValue()));
 
                         ps.setLong(10, kvEntity.getLastUpdateTs());
-//                        ps.setLong(16, kvEntity.getLastUpdateTs());
                     }
 
                     @Override

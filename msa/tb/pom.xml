@@ -1,6 +1,6 @@
 <!--
 
-    Copyright © 2016-2023 The Thingsboard Authors
+    Copyright © 2016-2024 The Thingsboard Authors
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -20,7 +20,7 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>org.thingsboard</groupId>
-        <version>3.6.1-SNAPSHOT</version>
+        <version>3.6.4</version>
         <artifactId>msa</artifactId>
     </parent>
     <groupId>org.thingsboard.msa</groupId>
@@ -35,10 +35,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <main.dir>${basedir}/../..</main.dir>
         <pkg.name>thingsboard</pkg.name>
-        <tb-postgres.docker.name>tb-postgres</tb-postgres.docker.name>
-        <tb-cassandra.docker.name>tb-cassandra</tb-cassandra.docker.name>
+        <tb-mysql.docker.name>tb-mysql</tb-mysql.docker.name>
         <pkg.installFolder>/usr/share/${pkg.name}</pkg.installFolder>
-        <pkg.upgradeVersion>3.6.0</pkg.upgradeVersion>
+        <pkg.upgradeVersion>3.6.4</pkg.upgradeVersion>
     </properties>
 
     <dependencies>
@@ -59,7 +58,7 @@
                 <artifactId>maven-dependency-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>copy-tb-postgres-deb</id>
+                        <id>copy-tb-mysql-deb</id>
                         <phase>package</phase>
                         <goals>
                             <goal>copy</goal>
@@ -72,26 +71,7 @@
                                     <classifier>deb</classifier>
                                     <type>deb</type>
                                     <destFileName>${pkg.name}.deb</destFileName>
-                                    <outputDirectory>${project.build.directory}/docker-postgres</outputDirectory>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>copy-tb-cassandra-deb</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>copy</goal>
-                        </goals>
-                        <configuration>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>org.thingsboard</groupId>
-                                    <artifactId>application</artifactId>
-                                    <classifier>deb</classifier>
-                                    <type>deb</type>
-                                    <destFileName>${pkg.name}.deb</destFileName>
-                                    <outputDirectory>${project.build.directory}/docker-cassandra</outputDirectory>
+                                    <outputDirectory>${project.build.directory}/docker-mysql</outputDirectory>
                                 </artifactItem>
                             </artifactItems>
                         </configuration>
@@ -103,40 +83,20 @@
                 <artifactId>maven-resources-plugin</artifactId>
                 <executions>
                    <execution>
-                        <id>copy-docker-tb-postgres-config</id>
+                        <id>copy-docker-tb-mysql-config</id>
                         <phase>process-resources</phase>
                         <goals>
                             <goal>copy-resources</goal>
                         </goals>
                         <configuration>
-                            <outputDirectory>${project.build.directory}/docker-postgres</outputDirectory>
+                            <outputDirectory>${project.build.directory}/docker-mysql</outputDirectory>
                             <resources>
                                 <resource>
                                     <directory>docker</directory>
                                     <filtering>true</filtering>
                                 </resource>
                                 <resource>
-                                    <directory>docker-postgres</directory>
-                                    <filtering>true</filtering>
-                                </resource>
-                            </resources>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>copy-docker-tb-cassandra-config</id>
-                        <phase>process-resources</phase>
-                        <goals>
-                            <goal>copy-resources</goal>
-                        </goals>
-                        <configuration>
-                            <outputDirectory>${project.build.directory}/docker-cassandra</outputDirectory>
-                            <resources>
-                                <resource>
-                                    <directory>docker</directory>
-                                    <filtering>true</filtering>
-                                </resource>
-                                <resource>
-                                    <directory>docker-cassandra</directory>
+                                    <directory>docker-mysql</directory>
                                     <filtering>true</filtering>
                                 </resource>
                             </resources>
@@ -149,56 +109,29 @@
                 <artifactId>dockerfile-maven-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>build-docker-tb-postgres-image</id>
+                        <id>build-docker-tb-mysql-image</id>
                         <phase>pre-integration-test</phase>
                         <goals>
                             <goal>build</goal>
                         </goals>
                         <configuration>
                             <skip>${dockerfile.skip}</skip>
-                            <repository>${docker.repo}/${tb-postgres.docker.name}</repository>
+                            <repository>${docker.repo}/${tb-mysql.docker.name}</repository>
                             <verbose>true</verbose>
                             <googleContainerRegistryEnabled>false</googleContainerRegistryEnabled>
-                            <contextDirectory>${project.build.directory}/docker-postgres</contextDirectory>
+                            <contextDirectory>${project.build.directory}/docker-mysql</contextDirectory>
                             <noCache>true</noCache>
                         </configuration>
                     </execution>
                     <execution>
-                        <id>tag-docker-tb-postgres-image</id>
+                        <id>tag-docker-tb-mysql-image</id>
                         <phase>pre-integration-test</phase>
                         <goals>
                             <goal>tag</goal>
                         </goals>
                         <configuration>
                             <skip>${dockerfile.skip}</skip>
-                            <repository>${docker.repo}/${tb-postgres.docker.name}</repository>
-                            <tag>${project.version}</tag>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>build-docker-tb-cassandra-image</id>
-                        <phase>pre-integration-test</phase>
-                        <goals>
-                            <goal>build</goal>
-                        </goals>
-                        <configuration>
-                            <skip>${dockerfile.skip}</skip>
-                            <repository>${docker.repo}/${tb-cassandra.docker.name}</repository>
-                            <verbose>true</verbose>
-                            <googleContainerRegistryEnabled>false</googleContainerRegistryEnabled>
-                            <contextDirectory>${project.build.directory}/docker-cassandra</contextDirectory>
-                            <noCache>true</noCache>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>tag-docker-tb-cassandra-image</id>
-                        <phase>pre-integration-test</phase>
-                        <goals>
-                            <goal>tag</goal>
-                        </goals>
-                        <configuration>
-                            <skip>${dockerfile.skip}</skip>
-                            <repository>${docker.repo}/${tb-cassandra.docker.name}</repository>
+                            <repository>${docker.repo}/${tb-mysql.docker.name}</repository>
                             <tag>${project.version}</tag>
                         </configuration>
                     </execution>
@@ -221,47 +154,25 @@
                         <artifactId>dockerfile-maven-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>push-latest-docker-tb-postgres-image</id>
+                                <id>push-latest-docker-tb-mysql-image</id>
                                 <phase>pre-integration-test</phase>
                                 <goals>
                                     <goal>push</goal>
                                 </goals>
                                 <configuration>
                                     <tag>latest</tag>
-                                    <repository>${docker.repo}/${tb-postgres.docker.name}</repository>
+                                    <repository>${docker.repo}/${tb-mysql.docker.name}</repository>
                                 </configuration>
                             </execution>
                             <execution>
-                                <id>push-version-docker-tb-postgres-image</id>
+                                <id>push-version-docker-tb-mysql-image</id>
                                 <phase>pre-integration-test</phase>
                                 <goals>
                                     <goal>push</goal>
                                 </goals>
                                 <configuration>
                                     <tag>${project.version}</tag>
-                                    <repository>${docker.repo}/${tb-postgres.docker.name}</repository>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>push-latest-docker-tb-cassandra-image</id>
-                                <phase>pre-integration-test</phase>
-                                <goals>
-                                    <goal>push</goal>
-                                </goals>
-                                <configuration>
-                                    <tag>latest</tag>
-                                    <repository>${docker.repo}/${tb-cassandra.docker.name}</repository>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>push-version-docker-tb-cassandra-image</id>
-                                <phase>pre-integration-test</phase>
-                                <goals>
-                                    <goal>push</goal>
-                                </goals>
-                                <configuration>
-                                    <tag>${project.version}</tag>
-                                    <repository>${docker.repo}/${tb-cassandra.docker.name}</repository>
+                                    <repository>${docker.repo}/${tb-mysql.docker.name}</repository>
                                 </configuration>
                             </execution>
                         </executions>
@@ -283,19 +194,19 @@
                         <artifactId>exec-maven-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>push-latest-docker-amd-arm-tb-postgres-images</id>
+                                <id>push-latest-docker-amd-arm-tb-mysql-images</id>
                                 <phase>pre-integration-test</phase>
                                 <goals>
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
                                     <executable>docker</executable>
-                                    <workingDirectory>${project.build.directory}/docker-postgres</workingDirectory>
+                                    <workingDirectory>${project.build.directory}/docker-mysql</workingDirectory>
                                     <arguments>
                                         <argument>buildx</argument>
                                         <argument>build</argument>
                                         <argument>-t</argument>
-                                        <argument>${docker.repo}/${tb-postgres.docker.name}:latest</argument>
+                                        <argument>${docker.repo}/${tb-mysql.docker.name}:latest</argument>
                                         <argument>--platform=linux/amd64,linux/arm64</argument>
                                         <argument>-o</argument>
                                         <argument>type=registry</argument>
@@ -304,61 +215,19 @@
                                 </configuration>
                             </execution>
                             <execution>
-                                <id>push-version-docker-amd-arm-tb-postgres-images</id>
+                                <id>push-version-docker-amd-arm-tb-mysql-images</id>
                                 <phase>pre-integration-test</phase>
                                 <goals>
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
                                     <executable>docker</executable>
-                                    <workingDirectory>${project.build.directory}/docker-postgres</workingDirectory>
+                                    <workingDirectory>${project.build.directory}/docker-mysql</workingDirectory>
                                     <arguments>
                                         <argument>buildx</argument>
                                         <argument>build</argument>
                                         <argument>-t</argument>
-                                        <argument>${docker.repo}/${tb-postgres.docker.name}:${project.version}</argument>
-                                        <argument>--platform=linux/amd64,linux/arm64</argument>
-                                        <argument>-o</argument>
-                                        <argument>type=registry</argument>
-                                        <argument>.</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>push-latest-docker-amd-arm-tb-cassandra-images</id>
-                                <phase>pre-integration-test</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <executable>docker</executable>
-                                    <workingDirectory>${project.build.directory}/docker-cassandra</workingDirectory>
-                                    <arguments>
-                                        <argument>buildx</argument>
-                                        <argument>build</argument>
-                                        <argument>-t</argument>
-                                        <argument>${docker.repo}/${tb-cassandra.docker.name}:latest</argument>
-                                        <argument>--platform=linux/amd64,linux/arm64</argument>
-                                        <argument>-o</argument>
-                                        <argument>type=registry</argument>
-                                        <argument>.</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>push-version-docker-amd-arm-tb-cassandra-images</id>
-                                <phase>pre-integration-test</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <executable>docker</executable>
-                                    <workingDirectory>${project.build.directory}/docker-cassandra</workingDirectory>
-                                    <arguments>
-                                        <argument>buildx</argument>
-                                        <argument>build</argument>
-                                        <argument>-t</argument>
-                                        <argument>${docker.repo}/${tb-cassandra.docker.name}:${project.version}</argument>
+                                        <argument>${docker.repo}/${tb-mysql.docker.name}:${project.version}</argument>
                                         <argument>--platform=linux/amd64,linux/arm64</argument>
                                         <argument>-o</argument>
                                         <argument>type=registry</argument>

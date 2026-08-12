@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -46,22 +46,22 @@ public class SqlLatestInsertTsRepository extends AbstractInsertRepository implem
     private static final String BATCH_UPDATE =
             "UPDATE ts_kv_latest SET ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json) WHERE entity_id = ? AND `key` = ?";
 
-//    private static final String INSERT_OR_UPDATE =
-//            "INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json)) " +
-//                    "ON CONFLICT (entity_id, key) DO UPDATE SET ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json)";
-
-        private static final String INSERT_OR_UPDATE =
-            "REPLACE INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json))";
-//        private static final String INSERT_OR_UPDATE =
-//            "INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v,  json_v) VALUES(?, ?, ?, ?, ?, ?, ?, cast(? AS json)) " +
-//                    "ON DUPLICATE KEY UPDATE ts = ?, bool_v = ?, str_v = ?, long_v = ?, dbl_v = ?, json_v = cast(? AS json)";
-
-
+    private static final String INSERT_OR_UPDATE =
+            "INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v, json_v) " +
+                    "VALUES(?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON)) " +
+                    "ON DUPLICATE KEY UPDATE ts = VALUES(ts), bool_v = VALUES(bool_v), str_v = VALUES(str_v), " +
+                    "long_v = VALUES(long_v), dbl_v = VALUES(dbl_v), json_v = VALUES(json_v)";
     private static final String BATCH_UPDATE_BY_LATEST_TS = BATCH_UPDATE + " AND ts_kv_latest.ts <= ?";
 
-//    private static final String INSERT_OR_UPDATE_BY_LATEST_TS = INSERT_OR_UPDATE + " WHERE ts_kv_latest.ts <= ?";
-    //改用存储过程ts_kv_latest_insert_or_update_by_latest_ts实现
-    private static final String INSERT_OR_UPDATE_BY_LATEST_TS = " call ts_kv_latest_insert_or_update_by_latest_ts(?,?,?,?,?,?,?,?)";
+    private static final String INSERT_OR_UPDATE_BY_LATEST_TS =
+            "INSERT INTO ts_kv_latest (entity_id, `key`, ts, bool_v, str_v, long_v, dbl_v, json_v) " +
+                    "VALUES(?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON)) " +
+                    "ON DUPLICATE KEY UPDATE bool_v = IF(ts <= VALUES(ts), VALUES(bool_v), bool_v), " +
+                    "str_v = IF(ts <= VALUES(ts), VALUES(str_v), str_v), " +
+                    "long_v = IF(ts <= VALUES(ts), VALUES(long_v), long_v), " +
+                    "dbl_v = IF(ts <= VALUES(ts), VALUES(dbl_v), dbl_v), " +
+                    "json_v = IF(ts <= VALUES(ts), VALUES(json_v), json_v), " +
+                    "ts = IF(ts <= VALUES(ts), VALUES(ts), ts)";
     @Override
     public void saveOrUpdate(List<TsKvLatestEntity> entities) {
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
@@ -98,7 +98,7 @@ public class SqlLatestInsertTsRepository extends AbstractInsertRepository implem
 
                         ps.setString(6, replaceNullChars(tsKvLatestEntity.getJsonValue()));
 
-                        ps.setString(7, tsKvLatestEntity.getEntityId()+"");
+                        ps.setString(7, tsKvLatestEntity.getEntityId().toString());
                         ps.setInt(8, tsKvLatestEntity.getKey());
                         if (updateByLatestTs) {
                             ps.setLong(9, tsKvLatestEntity.getTs());
@@ -129,7 +129,7 @@ public class SqlLatestInsertTsRepository extends AbstractInsertRepository implem
                     @Override
                     public void setValues(PreparedStatement ps, int i) throws SQLException {
                         TsKvLatestEntity tsKvLatestEntity = insertEntities.get(i);
-                        ps.setString(1, tsKvLatestEntity.getEntityId()+"");
+                        ps.setString(1, tsKvLatestEntity.getEntityId().toString());
                         ps.setInt(2, tsKvLatestEntity.getKey());
 
                         ps.setLong(3, tsKvLatestEntity.getTs());

@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,8 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -53,22 +51,19 @@ public abstract class AbstractSqlTsDatabaseUpgradeService {
     protected abstract void loadSql(Connection conn, String fileName, String version);
 
     protected void loadFunctions(Path sqlFile, Connection conn) throws Exception {
-        String sql = new String(Files.readAllBytes(sqlFile), StandardCharsets.UTF_8);
-        conn.createStatement().execute(sql); //NOSONAR, ignoring because method used to execute thingsboard database upgrade script
+        MySqlScriptUtils.execute(sqlFile, conn);
     }
 
     protected boolean checkVersion(Connection conn) {
         boolean versionValid = false;
         try {
             Statement statement = conn.createStatement();
-            ResultSet resultSet = statement.executeQuery("SELECT current_setting('server_version_num')");
+            ResultSet resultSet = statement.executeQuery("SELECT VERSION()");
             resultSet.next();
-            if(resultSet.getLong(1) > 110000) {
-                versionValid = true;
-            }
+            versionValid = resultSet.getString(1).startsWith("5.7.");
             statement.close();
         } catch (Exception e) {
-            log.info("Failed to check current PostgreSQL version due to: {}", e.getMessage());
+            log.info("Failed to check current MySQL version due to: {}", e.getMessage());
         }
         return versionValid;
     }
@@ -88,7 +83,7 @@ public abstract class AbstractSqlTsDatabaseUpgradeService {
             }
             statement.close();
         } catch (InterruptedException | SQLException e) {
-            log.info("Failed to check current PostgreSQL schema due to: {}", e.getMessage());
+            log.info("Failed to check current MySQL schema due to: {}", e.getMessage());
         }
         return isOldSchema;
     }

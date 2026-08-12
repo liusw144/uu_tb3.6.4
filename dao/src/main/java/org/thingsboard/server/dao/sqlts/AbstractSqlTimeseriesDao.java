@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,13 +26,11 @@ import org.thingsboard.server.common.data.id.TenantId;
 import org.thingsboard.server.common.data.kv.ReadTsKvQuery;
 import org.thingsboard.server.common.data.kv.ReadTsKvQueryResult;
 import org.thingsboard.server.common.data.kv.TsKvEntry;
-import org.thingsboard.server.dao.model.ModelConstants;
 import org.thingsboard.server.dao.sql.ScheduledLogExecutorComponent;
 
 import javax.annotation.Nullable;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
@@ -60,9 +58,6 @@ public abstract class AbstractSqlTimeseriesDao extends BaseAbstractSqlTimeseries
     @Value("${sql.ts.batch_threads:4}")
     protected int tsBatchThreads;
 
-    @Value("${sql.timescale.batch_threads:4}")
-    protected int timescaleBatchThreads;
-
     @Value("${sql.batch_sort:true}")
     protected boolean batchSortEnabled;
 
@@ -70,19 +65,18 @@ public abstract class AbstractSqlTimeseriesDao extends BaseAbstractSqlTimeseries
     private long systemTtl;
 
     public void cleanup(long systemTtl) {
+        if (systemTtl <= 0) {
+            return;
+        }
         log.info("Going to cleanup old timeseries data using ttl: {}s", systemTtl);
+        long expirationTs = System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(systemTtl);
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement stmt = connection.prepareStatement("call cleanup_timeseries_by_ttl(?,?,?)")) {
-            stmt.setObject(1, ModelConstants.NULL_UUID);
-            stmt.setLong(2, systemTtl);
-            stmt.setLong(3, 0);
+             PreparedStatement stmt = connection.prepareStatement("DELETE FROM ts_kv WHERE ts < ?")) {
+            stmt.setLong(1, expirationTs);
             stmt.setQueryTimeout((int) TimeUnit.HOURS.toSeconds(1));
-            stmt.execute();
+            int deleted = stmt.executeUpdate();
             printWarnings(stmt);
-            try (ResultSet resultSet = stmt.getResultSet()) {
-                resultSet.next();
-                log.info("Total telemetry removed stats by TTL for entities: [{}]", resultSet.getLong(1));
-            }
+            log.info("Deleted [{}] expired telemetry records before [{}]", deleted, expirationTs);
         } catch (SQLException e) {
             log.error("SQLException occurred during timeseries TTL task execution ", e);
         }

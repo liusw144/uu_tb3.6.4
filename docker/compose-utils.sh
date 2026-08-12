@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Copyright © 2016-2023 The Thingsboard Authors
+# Copyright © 2016-2024 The Thingsboard Authors
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -19,14 +19,11 @@ function additionalComposeArgs() {
     source .env
     ADDITIONAL_COMPOSE_ARGS=""
     case $DATABASE in
-        postgres)
-        ADDITIONAL_COMPOSE_ARGS="-f docker-compose.postgres.yml"
-        ;;
-        hybrid)
-        ADDITIONAL_COMPOSE_ARGS="-f docker-compose.hybrid.yml"
+        mysql)
+        ADDITIONAL_COMPOSE_ARGS="-f docker-compose.mysql.yml"
         ;;
         *)
-        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Should be either 'postgres' or 'hybrid'." >&2
+        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Only 'mysql' is supported." >&2
         exit 1
     esac
     echo $ADDITIONAL_COMPOSE_ARGS
@@ -98,14 +95,11 @@ function additionalStartupServices() {
     source .env
     ADDITIONAL_STARTUP_SERVICES=""
     case $DATABASE in
-        postgres)
-        ADDITIONAL_STARTUP_SERVICES="$ADDITIONAL_STARTUP_SERVICES postgres"
-        ;;
-        hybrid)
-        ADDITIONAL_STARTUP_SERVICES="$ADDITIONAL_STARTUP_SERVICES postgres cassandra"
+        mysql)
+        ADDITIONAL_STARTUP_SERVICES="$ADDITIONAL_STARTUP_SERVICES mysql"
         ;;
         *)
-        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Should be either 'postgres' or 'hybrid'." >&2
+        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Only 'mysql' is supported." >&2
         exit 1
     esac
 
@@ -138,16 +132,10 @@ function permissionList() {
       799  799  tb-transports/snmp/log
       799  799  tb-transports/coap/log
       799  799  tb-vc-executor/log
-      999  999  tb-node/postgres
+      999  999  tb-node/mysql
       "
 
     source .env
-
-    if [ "$DATABASE" = "hybrid" ]; then
-      PERMISSION_LIST="$PERMISSION_LIST
-      999  999  tb-node/cassandra
-      "
-    fi
 
     CACHE="${CACHE:-redis}"
     case $CACHE in

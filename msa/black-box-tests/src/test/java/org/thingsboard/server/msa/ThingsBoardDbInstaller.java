@@ -1,5 +1,5 @@
 /**
- * Copyright © 2016-2023 The Thingsboard Authors
+ * Copyright © 2016-2024 The Thingsboard Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -33,10 +34,7 @@ public class ThingsBoardDbInstaller {
 
     final static boolean IS_REDIS_CLUSTER = Boolean.parseBoolean(System.getProperty("blackBoxTests.redisCluster"));
     final static boolean IS_REDIS_SENTINEL = Boolean.parseBoolean(System.getProperty("blackBoxTests.redisSentinel"));
-    final static boolean IS_HYBRID_MODE = Boolean.parseBoolean(System.getProperty("blackBoxTests.hybridMode"));
-    private final static String POSTGRES_DATA_VOLUME = "tb-postgres-test-data-volume";
-
-    private final static String CASSANDRA_DATA_VOLUME = "tb-cassandra-test-data-volume";
+    private final static String MYSQL_DATA_VOLUME = "tb-mysql-test-data-volume";
     private final static String REDIS_DATA_VOLUME = "tb-redis-data-volume";
     private final static String REDIS_CLUSTER_DATA_VOLUME = "tb-redis-cluster-data-volume";
     private final static String REDIS_SENTINEL_DATA_VOLUME = "tb-redis-sentinel-data-volume";
@@ -51,8 +49,7 @@ public class ThingsBoardDbInstaller {
 
     private final DockerComposeExecutor dockerCompose;
 
-    private final String postgresDataVolume;
-    private final String cassandraDataVolume;
+    private final String mysqlDataVolume;
 
     private final String redisDataVolume;
     private final String redisClusterDataVolume;
@@ -69,29 +66,20 @@ public class ThingsBoardDbInstaller {
     public ThingsBoardDbInstaller() {
         log.info("System property of blackBoxTests.redisCluster is {}", IS_REDIS_CLUSTER);
         log.info("System property of blackBoxTests.redisCluster is {}", IS_REDIS_SENTINEL);
-        log.info("System property of blackBoxTests.hybridMode is {}", IS_HYBRID_MODE);
         List<File> composeFiles = new ArrayList<>(Arrays.asList(
                 new File("./../../docker/docker-compose.yml"),
                 new File("./../../docker/docker-compose.volumes.yml"),
-                IS_HYBRID_MODE
-                       ? new File("./../../docker/docker-compose.hybrid.yml")
-                       : new File("./../../docker/docker-compose.postgres.yml"),
-                new File("./../../docker/docker-compose.postgres.volumes.yml"),
+                new File("./../../docker/docker-compose.mysql.yml"),
+                new File("./../../docker/docker-compose.mysql.volumes.yml"),
                 resolveRedisComposeFile(),
                 resolveRedisComposeVolumesFile()
         ));
-        if (IS_HYBRID_MODE) {
-            composeFiles.add(new File("./../../docker/docker-compose.cassandra.volumes.yml"));
-            composeFiles.add(new File("src/test/resources/docker-compose.hybrid-test-extras.yml"));
-        } else {
-            composeFiles.add(new File("src/test/resources/docker-compose.postgres-test-extras.yml"));
-        }
+        composeFiles.add(new File("src/test/resources/docker-compose.mysql-test-extras.yml"));
 
         String identifier = Base58.randomString(6).toLowerCase();
         String project = identifier + Base58.randomString(6).toLowerCase();
 
-        postgresDataVolume = project + "_" + POSTGRES_DATA_VOLUME;
-        cassandraDataVolume = project + "_" + CASSANDRA_DATA_VOLUME;
+        mysqlDataVolume = project + "_" + MYSQL_DATA_VOLUME;
         redisDataVolume = project + "_" + REDIS_DATA_VOLUME;
         redisClusterDataVolume = project + "_" + REDIS_CLUSTER_DATA_VOLUME;
         redisSentinelDataVolume = project + "_" + REDIS_SENTINEL_DATA_VOLUME;
@@ -107,10 +95,7 @@ public class ThingsBoardDbInstaller {
 
         env = new HashMap<>();
         env.put("JAVA_OPTS", JAVA_OPTS);
-        env.put("POSTGRES_DATA_VOLUME", postgresDataVolume);
-        if (IS_HYBRID_MODE) {
-            env.put("CASSANDRA_DATA_VOLUME", cassandraDataVolume);
-        }
+        env.put("MYSQL_DB_VOLUME", mysqlDataVolume);
         env.put("TB_LOG_VOLUME", tbLogVolume);
         env.put("TB_COAP_TRANSPORT_LOG_VOLUME", tbCoapTransportLogVolume);
         env.put("TB_LWM2M_TRANSPORT_LOG_VOLUME", tbLwm2mTransportLogVolume);
@@ -156,16 +141,11 @@ public class ThingsBoardDbInstaller {
         return env;
     }
 
-    public void createVolumes()  {
+    public void createVolumes() {
         try {
 
-            dockerCompose.withCommand("volume create " + postgresDataVolume);
+            dockerCompose.withCommand("volume create " + mysqlDataVolume);
             dockerCompose.invokeDocker();
-
-            if (IS_HYBRID_MODE) {
-                dockerCompose.withCommand("volume create " + cassandraDataVolume);
-                dockerCompose.invokeDocker();
-            }
 
             dockerCompose.withCommand("volume create " + tbLogVolume);
             dockerCompose.invokeDocker();
@@ -189,9 +169,6 @@ public class ThingsBoardDbInstaller {
             dockerCompose.invokeDocker();
 
             StringBuilder additionalServices = new StringBuilder();
-            if (IS_HYBRID_MODE) {
-                additionalServices.append(" cassandra");
-            }
             if (IS_REDIS_CLUSTER) {
                 for (int i = 0; i < 6; i++) {
                     additionalServices.append(" redis-node-").append(i);
@@ -200,7 +177,7 @@ public class ThingsBoardDbInstaller {
                 }
             } else if (IS_REDIS_SENTINEL) {
                 additionalServices.append(" redis-master");
-                dockerCompose.withCommand("volume create " + redisSentinelDataVolume +"-" + "master");
+                dockerCompose.withCommand("volume create " + redisSentinelDataVolume + "-" + "master");
                 dockerCompose.invokeDocker();
 
                 additionalServices.append(" redis-slave");
@@ -216,7 +193,7 @@ public class ThingsBoardDbInstaller {
                 dockerCompose.invokeDocker();
             }
 
-            dockerCompose.withCommand("up -d postgres" + additionalServices);
+            dockerCompose.withCommand("up -d mysql" + additionalServices);
             dockerCompose.invokeCompose();
 
             dockerCompose.withCommand("run --no-deps --rm -e INSTALL_TB=true -e LOAD_DEMO=true tb-core1");
@@ -226,7 +203,8 @@ public class ThingsBoardDbInstaller {
             try {
                 dockerCompose.withCommand("down -v");
                 dockerCompose.invokeCompose();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -239,10 +217,19 @@ public class ThingsBoardDbInstaller {
         copyLogs(tbSnmpTransportLogVolume, "./target/tb-snmp-transport-logs/");
         copyLogs(tbVcExecutorLogVolume, "./target/tb-vc-executor-logs/");
 
-        dockerCompose.withCommand("volume rm -f " + postgresDataVolume + " " + tbLogVolume +
-                " " + tbCoapTransportLogVolume + " " + tbLwm2mTransportLogVolume + " " + tbHttpTransportLogVolume +
-                " " + tbMqttTransportLogVolume + " " + tbSnmpTransportLogVolume + " " + tbVcExecutorLogVolume + resolveRedisComposeVolumeLog());
-        dockerCompose.invokeDocker();
+        StringJoiner rmVolumesCommand = new StringJoiner(" ")
+                .add("volume rm -f")
+                .add(mysqlDataVolume)
+                .add(tbLogVolume)
+                .add(tbCoapTransportLogVolume)
+                .add(tbLwm2mTransportLogVolume)
+                .add(tbHttpTransportLogVolume)
+                .add(tbMqttTransportLogVolume)
+                .add(tbSnmpTransportLogVolume)
+                .add(tbVcExecutorLogVolume)
+                .add(resolveRedisComposeVolumeLog());
+
+        dockerCompose.withCommand(rmVolumesCommand.toString());
     }
 
     private String resolveRedisComposeVolumeLog() {
@@ -266,7 +253,7 @@ public class ThingsBoardDbInstaller {
         dockerCompose.withCommand("run -d --rm --name " + logsContainerName + " -v " + volumeName + ":/root alpine tail -f /dev/null");
         dockerCompose.invokeDocker();
 
-        dockerCompose.withCommand("cp " + logsContainerName + ":/root/. "+tbLogsDir.getAbsolutePath());
+        dockerCompose.withCommand("cp " + logsContainerName + ":/root/. " + tbLogsDir.getAbsolutePath());
         dockerCompose.invokeDocker();
 
         dockerCompose.withCommand("rm -f " + logsContainerName);
