@@ -96,7 +96,7 @@ public interface StatisticsEventRepository extends EventRepository<StatisticsEve
     @Transactional
     @Modifying
     @Query(nativeQuery = true,
-            value = "DELETE FROM stats_event e WHERE " +
+            value = "DELETE e FROM stats_event AS e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +

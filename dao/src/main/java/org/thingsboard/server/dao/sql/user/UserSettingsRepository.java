@@ -25,7 +25,8 @@ import java.util.List;
 
 public interface UserSettingsRepository extends JpaRepository<UserSettingsEntity, UserSettingsCompositeKey> {
 
-    @Query(value = "SELECT * FROM user_settings WHERE type = :type AND (settings #> :path) IS NOT NULL", nativeQuery = true)
-    List<UserSettingsEntity> findByTypeAndPathExisting(@Param("type") String type, @Param("path") String[] path);
+    @Query(value = "SELECT * FROM user_settings WHERE type = :type " +
+            "AND JSON_EXTRACT(settings, :jsonPath) IS NOT NULL", nativeQuery = true)
+    List<UserSettingsEntity> findByTypeAndPathExisting(@Param("type") String type, @Param("jsonPath") String jsonPath);
 
 }

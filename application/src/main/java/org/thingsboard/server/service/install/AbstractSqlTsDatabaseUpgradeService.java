@@ -55,17 +55,21 @@ public abstract class AbstractSqlTsDatabaseUpgradeService {
     }
 
     protected boolean checkVersion(Connection conn) {
-        boolean versionValid = false;
-        try {
-            Statement statement = conn.createStatement();
-            ResultSet resultSet = statement.executeQuery("SELECT VERSION()");
-            resultSet.next();
-            versionValid = resultSet.getString(1).startsWith("5.7.");
-            statement.close();
+        try (Statement statement = conn.createStatement();
+             ResultSet resultSet = statement.executeQuery("SELECT VERSION()")) {
+            if (!resultSet.next()) {
+                return false;
+            }
+            String version = resultSet.getString(1);
+            boolean versionValid = version.startsWith("5.7.") || version.startsWith("8.");
+            if (!versionValid) {
+                log.error("Unsupported MySQL version: {}. Supported versions are MySQL 5.7 and 8.x.", version);
+            }
+            return versionValid;
         } catch (Exception e) {
             log.info("Failed to check current MySQL version due to: {}", e.getMessage());
+            return false;
         }
-        return versionValid;
     }
 
     protected boolean isOldSchema(Connection conn, long fromVersion) {

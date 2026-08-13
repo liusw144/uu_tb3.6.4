@@ -95,7 +95,7 @@ public interface LifecycleEventRepository extends EventRepository<LifecycleEvent
     @Transactional
     @Modifying
     @Query(nativeQuery = true,
-            value = "DELETE FROM lc_event e WHERE " +
+            value = "DELETE e FROM lc_event AS e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +

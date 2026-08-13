@@ -97,34 +97,38 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 //    Page<Product> selectList(@Param("textSearch") String textSearch, Pageable pageable);
 
 
-    @Query(value = "SELECT p,COUNT(d.prodId) as prodNum FROM Product p LEFT JOIN DeviceEntity d ON  d.prodId=p.prodId " +
-            "WHERE p.prodName LIKE CONCAT('%', :textSearch, '%') " +
-            "OR p.prodCompany LIKE CONCAT('%', :textSearch, '%')" +
-            "GROUP BY p.prodId"
-//            countQuery=""+"SELECT COUNT(*) FROM yys_product"
-
-    )
+    @Query(value = "SELECT new org.thingsboard.server.common.data.product.ProductInfo(COUNT(d.prodId), p) " +
+            "FROM Product p LEFT JOIN DeviceEntity d ON d.prodId = CONCAT('', p.prodId) " +
+            "WHERE :textSearch IS NULL OR :textSearch = '' OR p.prodName LIKE CONCAT('%', :textSearch, '%') " +
+            "OR p.prodCompany LIKE CONCAT('%', :textSearch, '%') GROUP BY p",
+            countQuery = "SELECT COUNT(p) FROM Product p WHERE :textSearch IS NULL OR :textSearch = '' " +
+                    "OR p.prodName LIKE CONCAT('%', :textSearch, '%') OR p.prodCompany LIKE CONCAT('%', :textSearch, '%')")
     Page<ProductInfo> selectList(@Param("textSearch") String textSearch, Pageable pageable);
 
 
-    @Query(nativeQuery = true,value = "SELECT p.*,COUNT(d.prod_id) as prod_num FROM yys_product p LEFT JOIN device d ON  d.prod_id=p.prod_id WHERE if(:textSearch !='', p.prod_name LIKE CONCAT('%', :textSearch, '%') OR p.prod_company LIKE CONCAT('%', :textSearch, '%'), 1=1) GROUP BY prod_id"
-//            countQuery=""+"SELECT COUNT(*) FROM yys_product"
-
-    )
+    @Query(nativeQuery = true,
+            value = "SELECT p.*, COUNT(d.prod_id) AS prod_num FROM yys_product p LEFT JOIN device d ON d.prod_id=p.prod_id " +
+                    "WHERE IF(COALESCE(:textSearch, '') != '', p.prod_name LIKE CONCAT('%', :textSearch, '%') " +
+                    "OR p.prod_company LIKE CONCAT('%', :textSearch, '%'), 1=1) GROUP BY p.prod_id",
+            countQuery = "SELECT COUNT(*) FROM yys_product p WHERE IF(COALESCE(:textSearch, '') != '', " +
+                    "p.prod_name LIKE CONCAT('%', :textSearch, '%') OR p.prod_company LIKE CONCAT('%', :textSearch, '%'), 1=1)")
     Page<Map<String,Object>> selectList1(@Param("textSearch") String textSearch, Pageable pageable);
 
-    @Query(nativeQuery = true,value = "SELECT p.*,COUNT(d.prod_id) as prod_num FROM yys_product p LEFT JOIN device d ON  d.prod_id=p.prod_id WHERE if(:textSearch !='', p.prod_name LIKE CONCAT('%', :textSearch, '%') OR p.prod_company LIKE CONCAT('%', :textSearch, '%'), 1=1) GROUP BY prod_id"
-//            countQuery=""+"SELECT COUNT(*) FROM yys_product"
-
-    )
+    @Query(value = "SELECT new org.thingsboard.server.common.data.product.ProductInfo(COUNT(d.prodId), p) " +
+            "FROM Product p LEFT JOIN DeviceEntity d ON d.prodId = CONCAT('', p.prodId) " +
+            "WHERE :textSearch IS NULL OR :textSearch = '' OR p.prodName LIKE CONCAT('%', :textSearch, '%') " +
+            "OR p.prodCompany LIKE CONCAT('%', :textSearch, '%') GROUP BY p",
+            countQuery = "SELECT COUNT(p) FROM Product p WHERE :textSearch IS NULL OR :textSearch = '' " +
+                    "OR p.prodName LIKE CONCAT('%', :textSearch, '%') OR p.prodCompany LIKE CONCAT('%', :textSearch, '%')")
     Page<ProductInfo> selectList2(@Param("textSearch") String textSearch, Pageable pageable);
 
 
-    @Query(value = "SELECT new org.thingsboard.server.common.data.product.ProductInfo(COUNT(d.prodId) AS prodNum,p) FROM Product p LEFT JOIN DeviceEntity d ON  d.prodId=p.prodId " +
-//            " WHERE 1=1 AND (:textSearch is NULL OR p.prodName LIKE CONCAT('%', :textSearch, '%') OR p.prodCompany LIKE CONCAT('%', :textSearch, '%')) " +
-            "GROUP BY p.prodId"
-//            countQuery=""+"SELECT COUNT(*) FROM yys_product
-            )
+    @Query(value = "SELECT new org.thingsboard.server.common.data.product.ProductInfo(COUNT(d.prodId), p) " +
+            "FROM Product p LEFT JOIN DeviceEntity d ON d.prodId = CONCAT('', p.prodId) " +
+            "WHERE :textSearch IS NULL OR :textSearch = '' OR p.prodName LIKE CONCAT('%', :textSearch, '%') " +
+            "OR p.prodCompany LIKE CONCAT('%', :textSearch, '%') GROUP BY p",
+            countQuery = "SELECT COUNT(p) FROM Product p WHERE :textSearch IS NULL OR :textSearch = '' " +
+                    "OR p.prodName LIKE CONCAT('%', :textSearch, '%') OR p.prodCompany LIKE CONCAT('%', :textSearch, '%')")
     Page<ProductInfo> selectList4(@Param("textSearch") String textSearch, Pageable pageable);
 
 }

@@ -2,7 +2,7 @@
 
 This project provides the build for the ThingsBoard single docker images.
 
-* `thingsboard/tb-mysql` - single instance of ThingsBoard with MySQL 5.7 database.
+* `thingsboard/tb-mysql` - single instance of ThingsBoard with a MySQL-compatible database.
 
 ## Running
 
@@ -32,7 +32,7 @@ Where:
 - `-p 5685:5685`            - connect local port 5685 to exposed internal COAP port 5685 (lwm2m) 
 - `-v ~/.mytb-data:/data`   - mounts the host's dir `~/.mytb-data` to ThingsBoard DataBase data directory
 - `--name mytb`             - friendly local name of this machine
-- `thingsboard/tb-mysql`    - MySQL 5.7-only ThingsBoard image
+- `thingsboard/tb-mysql`    - ThingsBoard image with an embedded MySQL-compatible database
 
 > **NOTE**: **Windows** users should use docker managed volume instead of host's dir. Create docker volume (for ex. `mytb-data`) before executing `docker run` command:
 > ```

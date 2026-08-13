@@ -23,6 +23,8 @@ import org.thingsboard.common.util.JacksonUtil;
 
 import javax.annotation.PostConstruct;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 @Service
 @Slf4j
@@ -32,7 +34,10 @@ public class DefaultTbMailConfigTemplateService implements TbMailConfigTemplateS
 
     @PostConstruct
     private void postConstruct() throws IOException {
-        mailConfigTemplates = JacksonUtil.toJsonNode(new ClassPathResource("/templates/mail_config_templates.json").getFile());
+        ClassPathResource resource = new ClassPathResource("templates/mail_config_templates.json");
+        try (InputStream inputStream = resource.getInputStream()) {
+            mailConfigTemplates = JacksonUtil.toJsonNode(new String(inputStream.readAllBytes(), StandardCharsets.UTF_8));
+        }
     }
 
     @Override

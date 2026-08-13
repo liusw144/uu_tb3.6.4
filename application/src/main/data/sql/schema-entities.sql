@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS alarm (
     end_ts bigint,
     originator_id VARCHAR(36),
     originator_type integer,
-    propagate varchar(5),
+    propagate TINYINT(1),
     severity varchar(255),
     start_ts bigint,
     assign_ts bigint DEFAULT 0,
@@ -34,10 +34,10 @@ CREATE TABLE IF NOT EXISTS alarm (
     customer_id VARCHAR(36),
     propagate_relation_types varchar(1000),
     type varchar(255),
-    propagate_to_owner varchar(5),
-    propagate_to_tenant varchar(5),
-    acknowledged varchar(5),
-    cleared varchar(5),
+    propagate_to_owner TINYINT(1),
+    propagate_to_tenant TINYINT(1),
+    acknowledged TINYINT(1),
+    cleared TINYINT(1),
     PRIMARY KEY (id)
 );
 -- STATEMENT --
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS attribute_kv (
   entity_id varchar(36),
   attribute_type varchar(200),
   attribute_key varchar(200),
-  bool_v varchar(5),
+  bool_v TINYINT(1),
   str_v text,
   long_v bigint,
   dbl_v double precision,
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS component_descriptor (
     scope varchar(255),
     type varchar(255),
     clustering_mode varchar(255),
-    has_queue_name varchar(5) DEFAULT '0',
+    has_queue_name TINYINT(1) DEFAULT '0',
     UNIQUE INDEX `unique_clazz`(`clazz`),
     PRIMARY KEY (id)
 );
@@ -146,11 +146,11 @@ CREATE TABLE IF NOT EXISTS customer (
 CREATE TABLE IF NOT EXISTS dashboard (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    configuration varchar(1000),
+    configuration LONGTEXT,
     assigned_customers text,
     tenant_id varchar(36),
     title varchar(255),
-    mobile_hide varchar(5) DEFAULT '0',
+    mobile_hide TINYINT(1) DEFAULT '0',
     mobile_order int,
     image text,
     external_id varchar(36),
@@ -168,8 +168,8 @@ CREATE TABLE IF NOT EXISTS rule_chain (
     name varchar(255),
     type varchar(255),
     first_rule_node_id varchar(36),
-    root varchar(5),
-    debug_mode varchar(5),
+    root TINYINT(1),
+    debug_mode TINYINT(1),
     tenant_id varchar(36),
     external_id varchar(36),
      PRIMARY KEY(id),
@@ -186,8 +186,8 @@ CREATE TABLE IF NOT EXISTS rule_node (
     configuration text,
     type varchar(255),
     name varchar(255),
-    debug_mode varchar(5),
-    singleton_mode varchar(5),
+    debug_mode TINYINT(1),
+    singleton_mode TINYINT(1),
     queue_name varchar(255),
     external_id varchar(36),
     PRIMARY KEY (id)
@@ -239,7 +239,7 @@ CREATE TABLE IF NOT EXISTS queue (
     topic varchar(255),
     poll_interval int,
     partitions int,
-    consumer_per_partition varchar(5),
+    consumer_per_partition TINYINT(1),
     pack_processing_timeout bigint,
     submit_strategy varchar(255),
     processing_strategy varchar(255),
@@ -255,7 +255,7 @@ CREATE TABLE IF NOT EXISTS asset_profile (
     name varchar(255),
     image text,
     description varchar(255),
-    is_default varchar(5),
+    is_default TINYINT(1),
     tenant_id varchar(36),
     default_rule_chain_id varchar(36),
     default_dashboard_id varchar(36),
@@ -302,7 +302,7 @@ CREATE TABLE IF NOT EXISTS device_profile (
     provision_type varchar(255),
     profile_data json,
     description varchar(255),
-    is_default varchar(5),
+    is_default TINYINT(1),
     tenant_id varchar(36),
     firmware_id varchar(36),
     software_id varchar(36),
@@ -325,6 +325,63 @@ CREATE TABLE IF NOT EXISTS device_profile (
 -- STATEMENT --
 
 
+CREATE TABLE IF NOT EXISTS yys_product (
+    prod_id bigint NOT NULL,
+    prod_name varchar(255),
+    prod_company varchar(255),
+    prod_model varchar(255),
+    prod_kind varchar(255),
+    prod_type varchar(255),
+    net_type varchar(255),
+    net_connect_type varchar(255),
+    transport_protocol varchar(255),
+    prod_desc varchar(255),
+    prod_pic varchar(255),
+    created_by varchar(255),
+    created_time bigint,
+    updated_by varchar(255),
+    updated_time bigint,
+    publish_staus varchar(255),
+    cert_way varchar(255),
+    remark varchar(255),
+    customer_id varchar(36),
+    tenant_id varchar(36),
+    PRIMARY KEY (prod_id)
+);
+-- STATEMENT --
+
+CREATE TABLE IF NOT EXISTS yys_product_kind (
+    prod_kind_id bigint NOT NULL,
+    kind_name varchar(255),
+    root_level int,
+    father_kind varchar(255),
+    kind_idx int,
+    updated_by varchar(255),
+    updated_time bigint,
+    created_by varchar(255),
+    created_time bigint,
+    remark varchar(255),
+    PRIMARY KEY (prod_kind_id)
+);
+-- STATEMENT --
+
+CREATE TABLE IF NOT EXISTS yys_product_manufactor (
+    prod_manufactor_id bigint NOT NULL,
+    company_name varchar(255),
+    company_address varchar(255),
+    company_contact varchar(255),
+    contact_phone varchar(255),
+    contact_wechat varchar(255),
+    company_desc varchar(255),
+    updated_by varchar(255),
+    updated_time bigint,
+    created_by varchar(255),
+    created_time bigint,
+    remark varchar(255),
+    PRIMARY KEY (prod_manufactor_id)
+);
+-- STATEMENT --
+
 CREATE TABLE IF NOT EXISTS device (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
@@ -339,6 +396,7 @@ CREATE TABLE IF NOT EXISTS device (
     firmware_id varchar(36),
     software_id varchar(36),
     external_id varchar(36),
+    prod_id varchar(36),
     PRIMARY KEY (id),
     CONSTRAINT device_name_unq_key UNIQUE (tenant_id, name),
     CONSTRAINT device_external_id_unq_key UNIQUE (tenant_id, external_id),
@@ -417,7 +475,7 @@ CREATE TABLE IF NOT EXISTS lc_event (
     entity_id varchar(36) NOT NULL,
     service_id varchar(255) NOT NULL,
     e_type varchar(255) NOT NULL,
-    e_success varchar(5) NOT NULL,
+    e_success TINYINT(1) NOT NULL,
     e_error varchar(2000),
     PRIMARY KEY (id)
 );
@@ -472,9 +530,9 @@ CREATE TABLE IF NOT EXISTS tenant_profile (
     name varchar(255),
     profile_data json,
     description varchar(255),
-    is_default varchar(5),
-    isolated_tb_core varchar(5),
-    isolated_tb_rule_engine varchar(5),
+    is_default TINYINT(1),
+    isolated_tb_core TINYINT(1),
+    isolated_tb_rule_engine TINYINT(1),
     UNIQUE INDEX `unique_name`(`name`),
     PRIMARY KEY (id)
 );
@@ -506,7 +564,7 @@ CREATE TABLE IF NOT EXISTS user_credentials (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
     activate_token varchar(255) UNIQUE,
-    enabled varchar(5),
+    enabled TINYINT(1),
     password varchar(255),
     reset_token varchar(255) UNIQUE,
     user_id varchar(36) UNIQUE,
@@ -526,7 +584,7 @@ CREATE TABLE IF NOT EXISTS widget_type (
     name varchar(255),
     tenant_id varchar(36),
     image text,
-    deprecated varchar(5) NOT NULL DEFAULT '0',
+    deprecated TINYINT(1) NOT NULL DEFAULT '0',
     description varchar(1024),
     tags text,
     external_id varchar(36),
@@ -592,7 +650,7 @@ CREATE TABLE IF NOT EXISTS ts_kv_latest
     entity_id varchar(36) NOT NULL,
     `key` int NOT NULL,
     ts bigint NOT NULL,
-    bool_v varchar(5),
+    bool_v TINYINT(1),
     str_v text,
     long_v bigint,
     dbl_v double precision,
@@ -606,14 +664,15 @@ CREATE TABLE IF NOT EXISTS ts_kv_latest
 CREATE TABLE IF NOT EXISTS ts_kv_dictionary
 (
     `key` varchar(255) NOT NULL,
-    key_id int NOT NULL,
-    PRIMARY KEY (`key`)
+    key_id int NOT NULL AUTO_INCREMENT,
+    PRIMARY KEY (`key`),
+    UNIQUE KEY ts_kv_dictionary_key_id_unq (key_id)
 );
 -- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS oauth2_params (
     id varchar(36) NOT NULL,
-    enabled varchar(5),
+    enabled TINYINT(1),
     tenant_id varchar(36),
     created_time bigint NOT NULL,
     PRIMARY KEY (id)
@@ -638,8 +697,8 @@ CREATE TABLE IF NOT EXISTS oauth2_registration (
     client_authentication_method varchar(255),
     login_button_label varchar(255),
     login_button_icon varchar(255),
-    allow_user_creation varchar(5),
-    activate_user varchar(5),
+    allow_user_creation TINYINT(1),
+    activate_user TINYINT(1),
     type varchar(31),
     basic_email_attribute_key varchar(31),
     basic_first_name_attribute_key varchar(31),
@@ -648,11 +707,11 @@ CREATE TABLE IF NOT EXISTS oauth2_registration (
     basic_tenant_name_pattern varchar(255),
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
-    basic_always_full_screen varchar(5),
+    basic_always_full_screen TINYINT(1),
     custom_url varchar(255),
     custom_username varchar(255),
     custom_password varchar(255),
-    custom_send_token varchar(5),
+    custom_send_token TINYINT(1),
     PRIMARY KEY (id),
     CONSTRAINT fk_registration_oauth2_params FOREIGN KEY (oauth2_params_id) REFERENCES oauth2_params(id) ON DELETE CASCADE
 );
@@ -705,7 +764,7 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_template (
     basic_tenant_name_pattern varchar(255),
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
-    basic_always_full_screen varchar(5),
+    basic_always_full_screen TINYINT(1),
     comment varchar(1000),
     login_button_icon varchar(255),
     login_button_label varchar(255),
@@ -719,7 +778,7 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_template (
 -- Deprecated
 CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
     id varchar(36) NOT NULL,
-    enabled varchar(5),
+    enabled TINYINT(1),
     created_time bigint NOT NULL,
     additional_info varchar(1000),
     client_id varchar(255),
@@ -733,8 +792,8 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
     client_authentication_method varchar(255),
     login_button_label varchar(255),
     login_button_icon varchar(255),
-    allow_user_creation varchar(5),
-    activate_user varchar(5),
+    allow_user_creation TINYINT(1),
+    activate_user TINYINT(1),
     type varchar(31),
     basic_email_attribute_key varchar(31),
     basic_first_name_attribute_key varchar(31),
@@ -743,11 +802,11 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
     basic_tenant_name_pattern varchar(255),
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
-    basic_always_full_screen varchar(5),
+    basic_always_full_screen TINYINT(1),
     custom_url varchar(255),
     custom_username varchar(255),
     custom_password varchar(255),
-    custom_send_token varchar(5),
+    custom_send_token TINYINT(1),
     PRIMARY KEY (id)
 );
 -- STATEMENT --
@@ -798,7 +857,7 @@ CREATE TABLE IF NOT EXISTS resource (
     etag varchar(1000),
     descriptor text,
     preview longblob,
-    is_public varchar(5) DEFAULT '1',
+    is_public TINYINT(1) DEFAULT '1',
     public_resource_key varchar(32),
     external_id varchar(36),
     PRIMARY KEY (id),
@@ -903,7 +962,7 @@ CREATE TABLE IF NOT EXISTS notification_rule (
     created_time BIGINT NOT NULL,
     tenant_id VARChar(36) NOT NULL,
     name VARCHAR(255) NOT NULL,
-    enabled VARCHAR(5) NOT NULL DEFAULT '1',
+    enabled TINYINT(1) NOT NULL DEFAULT '1',
     template_id VARChar(36) NOT NULL,
     trigger_type VARCHAR(50) NOT NULL,
     trigger_config VARCHAR(1000) NOT NULL,
@@ -957,7 +1016,7 @@ CREATE TABLE IF NOT EXISTS notification (
 CREATE TABLE IF NOT EXISTS user_settings (
     user_id varchar(36) NOT NULL,
     type VARCHAR(50) NOT NULL,
-    settings text,
+    settings JSON,
     PRIMARY KEY (user_id, type),
     CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES tb_user(id) ON DELETE CASCADE
 );
@@ -981,7 +1040,7 @@ CREATE TABLE IF NOT EXISTS ts_kv (
   entity_id varchar(36) NOT NULL,
   `key` int NOT NULL,
   ts bigint NOT NULL,
-  bool_v varchar(5),
+  bool_v TINYINT(1),
   str_v text,
   long_v int8,
   dbl_v float,

@@ -32,8 +32,8 @@ OpenJDK Runtime Environment (...)
 OpenJDK 64-Bit Server VM (build ...)
 ```
 
-#### Configure MySQL 5.7
-ThingsBoard Edge uses MySQL 5.7 as local storage in this distribution.
+#### Configure MySQL 5.7 or 8.x
+ThingsBoard Edge supports MySQL 5.7 and 8.x as local storage in this distribution.
 
 ```bash
 sudo apt update
@@ -92,7 +92,7 @@ Please update the following lines in your configuration file. Make sure **to rep
 
 ```bash
 export SPRING_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
-export SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/tb_edge?useSSL=false\&useUnicode=true\&characterEncoding=UTF-8\&serverTimezone=UTC
+export SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/tb_edge?useSSL=false\&allowPublicKeyRetrieval=true\&useUnicode=true\&characterEncoding=UTF-8\&serverTimezone=UTC
 export SPRING_DATASOURCE_USERNAME=tb_edge
 export SPRING_DATASOURCE_PASSWORD=PUT_YOUR_MYSQL_PASSWORD_HERE
 {:copy-code}

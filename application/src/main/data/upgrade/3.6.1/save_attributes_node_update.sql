@@ -1,4 +1,4 @@
--- MySQL 5.7 JSON migration for the save attributes rule node.
+-- MySQL 5.7/8.x JSON migration for the save attributes rule node.
 UPDATE rule_node SET
     configuration = JSON_SET(
         configuration,

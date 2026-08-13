@@ -38,7 +38,7 @@ public class SqlPartitioningRepository {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED) // executing non-transactionally, so that parent transaction is not aborted on partition save error
     public void createPartitionIfNotExists(String table, long entityTs, long partitionDurationMs) {
-        // MySQL 5.7 schema deliberately uses regular InnoDB tables. Dynamic partitions are
+        // The MySQL 5.7/8.x schema deliberately uses regular InnoDB tables. Dynamic partitions are
         // incompatible with the primary-key and foreign-key layout of these tables.
     }
 

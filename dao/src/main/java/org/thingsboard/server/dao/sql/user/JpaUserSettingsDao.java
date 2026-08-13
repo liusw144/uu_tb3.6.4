@@ -55,7 +55,11 @@ public class JpaUserSettingsDao extends JpaAbstractDaoListeningExecutorService i
 
     @Override
     public List<UserSettings> findByTypeAndPath(TenantId tenantId, UserSettingsType type, String... path) {
-        return DaoUtil.convertDataList(userSettingsRepository.findByTypeAndPathExisting(type.name(), path));
+        StringBuilder jsonPath = new StringBuilder("$");
+        for (String element : path) {
+            jsonPath.append(".\"").append(element.replace("\\", "\\\\").replace("\"", "\\\"")).append("\"");
+        }
+        return DaoUtil.convertDataList(userSettingsRepository.findByTypeAndPathExisting(type.name(), jsonPath.toString()));
     }
 
 }

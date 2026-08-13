@@ -9,8 +9,10 @@ Before starting please make sure [Docker CE](https://docs.docker.com/install/) a
 
 ## Installation
 
-This distribution supports MySQL 5.7 only. Keep `DATABASE=mysql` in `.env`;
-the database service is defined in `docker-compose.mysql.yml`.
+This distribution supports MySQL 5.7 and MySQL 8.x. Keep `DATABASE=mysql` in
+`.env`; select the server image with `MYSQL_VERSION` (for example, `5.7.44`,
+`8.0`, or `8.4`). The database service is defined in
+`docker-compose.mysql.yml`.
 
 In order to set cache type change the value of `CACHE` variable in `.env` file to one of the following:
 

@@ -58,8 +58,8 @@ public interface TbResourceInfoRepository extends JpaRepository<TbResourceInfoEn
     boolean existsByTenantIdAndResourceTypeAndResourceKey(UUID tenantId, String resourceType, String resourceKey);
 
     @Query(value = "SELECT r.resource_key FROM resource r WHERE r.tenant_id = :tenantId AND r.resource_type = :resourceType " +
-            "AND starts_with(r.resource_key, :prefix)", nativeQuery = true)
-    Set<String> findKeysByTenantIdAndResourceTypeAndResourceKeyStartingWith(@Param("tenantId") UUID tenantId,
+            "AND LEFT(r.resource_key, CHAR_LENGTH(:prefix)) = :prefix", nativeQuery = true)
+    Set<String> findKeysByTenantIdAndResourceTypeAndResourceKeyStartingWith(@Param("tenantId") String tenantId,
                                                                             @Param("resourceType") String resourceType,
                                                                             @Param("prefix") String prefix);
 
@@ -67,7 +67,7 @@ public interface TbResourceInfoRepository extends JpaRepository<TbResourceInfoEn
 
     @Query(value = "SELECT * FROM resource r WHERE (r.tenant_id = '13814000-1dd2-11b2-8080-808080808080' OR r.tenant_id = :tenantId) " +
             "AND r.resource_type = :resourceType AND r.etag = :etag ORDER BY created_time, id LIMIT 1", nativeQuery = true)
-    TbResourceInfoEntity findSystemOrTenantImageByEtag(@Param("tenantId") UUID tenantId,
+    TbResourceInfoEntity findSystemOrTenantImageByEtag(@Param("tenantId") String tenantId,
                                                        @Param("resourceType") String resourceType,
                                                        @Param("etag") String etag);
 

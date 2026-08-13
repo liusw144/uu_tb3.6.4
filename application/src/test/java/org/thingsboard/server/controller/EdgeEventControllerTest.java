@@ -26,6 +26,7 @@ import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.DataConstants;
@@ -69,6 +70,8 @@ public class EdgeEventControllerTest extends AbstractControllerTest {
     private SqlPartitioningRepository partitioningRepository;
     @Autowired
     private EdgeEventsCleanUpService edgeEventsCleanUpService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Value("#{${sql.edge_events.partition_size} * 60 * 60 * 1000}")
     private long partitionDurationInMs;
@@ -144,27 +147,19 @@ public class EdgeEventControllerTest extends AbstractControllerTest {
         reset(partitioningRepository);
         EdgeEvent edgeEvent = createEdgeEvent();
         verify(partitioningRepository).createPartitionIfNotExists(eq("edge_event"), eq(edgeEvent.getCreatedTime()), eq(partitionDurationInMs));
-        List<Long> partitions = partitioningRepository.fetchPartitions("edge_event");
-        assertThat(partitions).singleElement().satisfies(partitionStartTs -> {
-            assertThat(partitionStartTs).isEqualTo(partitioningRepository.calculatePartitionStartTime(edgeEvent.getCreatedTime(), partitionDurationInMs));
-        });
     }
 
     @Test
-    public void cleanUpEdgeEventByTtl_dropOldPartitions() {
+    public void cleanUpEdgeEventByTtl_deleteOldRows() {
         long oldEdgeEventTs = LocalDate.of(2020, 10, 1).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
-        long partitionStartTs = partitioningRepository.calculatePartitionStartTime(oldEdgeEventTs, partitionDurationInMs);
-        partitioningRepository.createPartitionIfNotExists("edge_event", oldEdgeEventTs, partitionDurationInMs);
-        List<Long> partitions = partitioningRepository.fetchPartitions("edge_event");
-        assertThat(partitions).contains(partitionStartTs);
+        EdgeEvent oldEdgeEvent = createEdgeEvent();
+        jdbcTemplate.update("UPDATE edge_event SET created_time = ? WHERE id = ?", oldEdgeEventTs,
+                oldEdgeEvent.getId().getId().toString());
 
         edgeEventsCleanUpService.cleanUp();
-        partitions = partitioningRepository.fetchPartitions("edge_event");
-        assertThat(partitions).doesNotContain(partitionStartTs);
-        assertThat(partitions).allSatisfy(partitionsStart -> {
-            long partitionEndTs = partitionsStart + partitionDurationInMs;
-            assertThat(partitionEndTs).isGreaterThan(System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(edgeEventTtlInSec));
-        });
+        Integer oldRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM edge_event WHERE id = ?", Integer.class, oldEdgeEvent.getId().getId().toString());
+        assertThat(oldRows).isZero();
     }
 
     private List<EdgeEvent> findEdgeEvents(EdgeId edgeId) throws Exception {

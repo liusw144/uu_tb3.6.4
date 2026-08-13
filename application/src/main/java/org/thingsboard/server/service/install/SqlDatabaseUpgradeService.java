@@ -74,10 +74,19 @@ public class SqlDatabaseUpgradeService implements DatabaseEntitiesUpgradeService
                 });
                 break;
             case "3.6.2":
-                updateSchema("3.6.2", 3006002, "3.6.3", 3006003, this::ensureMySql363Schema);
+                updateSchema("3.6.2", 3006002, "3.6.3", 3006003, connection -> {
+                    ensureMySql361Baseline(connection);
+                    ensureMySql362Schema(connection);
+                    ensureMySql363Schema(connection);
+                });
                 break;
             case "3.6.3":
-                updateSchema("3.6.3", 3006003, "3.6.4", 3006004, this::ensureMySql364Schema);
+                updateSchema("3.6.3", 3006003, "3.6.4", 3006004, connection -> {
+                    ensureMySql361Baseline(connection);
+                    ensureMySql362Schema(connection);
+                    ensureMySql363Schema(connection);
+                    ensureMySql364Schema(connection);
+                });
                 break;
             default:
                 throw new RuntimeException("Unable to upgrade SQL database, unsupported fromVersion: " + fromVersion);
@@ -109,6 +118,9 @@ public class SqlDatabaseUpgradeService implements DatabaseEntitiesUpgradeService
 
     private void ensureMySql361Baseline(Connection connection) {
         migrateResourceTable(connection);
+        ensureCustomProductSchema(connection);
+        normalizeMySqlBooleanColumns(connection);
+        ensureTsKvDictionaryAutoIncrement(connection);
         addColumnIfMissing(connection, "widget_type", "tags", "TEXT NULL");
         addColumnIfMissing(connection, "widgets_bundle", "widgets_bundle_order", "INT NULL");
         addColumnIfMissing(connection, "api_usage_state", "tbel_exec", "VARCHAR(32) NULL");
@@ -120,6 +132,113 @@ public class SqlDatabaseUpgradeService implements DatabaseEntitiesUpgradeService
         createIndexIfMissing(connection, "resource", "idx_resource_etag", "tenant_id, etag(150)");
         createIndexIfMissing(connection, "resource", "idx_resource_type_public_resource_key", "resource_type, public_resource_key");
         createIndexIfMissing(connection, "edge_event", "idx_edge_event_tenant_id_edge_id_created_time", "tenant_id, edge_id, created_time");
+    }
+
+    private void ensureCustomProductSchema(Connection connection) {
+        executeDdl(connection, "CREATE TABLE IF NOT EXISTS yys_product (" +
+                "prod_id BIGINT NOT NULL, prod_name VARCHAR(255), prod_company VARCHAR(255), prod_model VARCHAR(255), " +
+                "prod_kind VARCHAR(255), prod_type VARCHAR(255), net_type VARCHAR(255), net_connect_type VARCHAR(255), " +
+                "transport_protocol VARCHAR(255), prod_desc VARCHAR(255), prod_pic VARCHAR(255), created_by VARCHAR(255), " +
+                "created_time BIGINT, updated_by VARCHAR(255), updated_time BIGINT, publish_staus VARCHAR(255), " +
+                "cert_way VARCHAR(255), remark VARCHAR(255), customer_id VARCHAR(36), tenant_id VARCHAR(36), " +
+                "PRIMARY KEY (prod_id))");
+        executeDdl(connection, "CREATE TABLE IF NOT EXISTS yys_product_kind (" +
+                "prod_kind_id BIGINT NOT NULL, kind_name VARCHAR(255), root_level INT, father_kind VARCHAR(255), " +
+                "kind_idx INT, updated_by VARCHAR(255), updated_time BIGINT, created_by VARCHAR(255), " +
+                "created_time BIGINT, remark VARCHAR(255), PRIMARY KEY (prod_kind_id))");
+        executeDdl(connection, "CREATE TABLE IF NOT EXISTS yys_product_manufactor (" +
+                "prod_manufactor_id BIGINT NOT NULL, company_name VARCHAR(255), company_address VARCHAR(255), " +
+                "company_contact VARCHAR(255), contact_phone VARCHAR(255), contact_wechat VARCHAR(255), " +
+                "company_desc VARCHAR(255), updated_by VARCHAR(255), updated_time BIGINT, created_by VARCHAR(255), " +
+                "created_time BIGINT, remark VARCHAR(255), PRIMARY KEY (prod_manufactor_id))");
+        addColumnIfMissing(connection, "device", "prod_id", "VARCHAR(36) NULL");
+    }
+
+    private void normalizeMySqlBooleanColumns(Connection connection) {
+        String[][] columns = {
+                {"alarm", "propagate"}, {"alarm", "propagate_to_owner"}, {"alarm", "propagate_to_tenant"},
+                {"alarm", "acknowledged"}, {"alarm", "cleared"}, {"asset_profile", "is_default"},
+                {"attribute_kv", "bool_v"}, {"component_descriptor", "has_queue_name"},
+                {"dashboard", "mobile_hide"}, {"device_profile", "is_default"}, {"lc_event", "e_success"},
+                {"notification_rule", "enabled"}, {"oauth2_client_registration_info", "enabled"},
+                {"oauth2_client_registration_info", "allow_user_creation"},
+                {"oauth2_client_registration_info", "activate_user"},
+                {"oauth2_client_registration_info", "basic_always_full_screen"},
+                {"oauth2_client_registration_info", "custom_send_token"},
+                {"oauth2_client_registration_template", "basic_always_full_screen"}, {"oauth2_params", "enabled"},
+                {"oauth2_registration", "allow_user_creation"}, {"oauth2_registration", "activate_user"},
+                {"oauth2_registration", "basic_always_full_screen"}, {"oauth2_registration", "custom_send_token"},
+                {"queue", "consumer_per_partition"}, {"resource", "is_public"}, {"rule_chain", "root"},
+                {"rule_chain", "debug_mode"}, {"rule_node", "debug_mode"}, {"rule_node", "singleton_mode"},
+                {"tenant_profile", "is_default"}, {"tenant_profile", "isolated_tb_core"},
+                {"tenant_profile", "isolated_tb_rule_engine"}, {"ts_kv", "bool_v"},
+                {"ts_kv_latest", "bool_v"}, {"user_credentials", "enabled"}, {"widget_type", "deprecated"}
+        };
+        for (String[] column : columns) {
+            normalizeMySqlBooleanColumn(connection, column[0], column[1]);
+        }
+    }
+
+    private void normalizeMySqlBooleanColumn(Connection connection, String table, String column) {
+        String dataType = columnType(connection, table, column);
+        if (dataType == null || "tinyint".equals(dataType)) {
+            return;
+        }
+        String[] attributes = columnAttributes(connection, table, column);
+        String identifier = "`" + column + "`";
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("UPDATE `" + table + "` SET " + identifier + " = CASE " +
+                    "WHEN LOWER(CAST(" + identifier + " AS CHAR)) IN ('1', 't', 'true') THEN '1' " +
+                    "WHEN LOWER(CAST(" + identifier + " AS CHAR)) IN ('0', 'f', 'false') THEN '0' " +
+                    "ELSE " + identifier + " END");
+            String nullability = "NO".equals(attributes[0]) ? " NOT NULL" : " NULL";
+            String defaultValue = "";
+            if (attributes[1] != null) {
+                defaultValue = " DEFAULT " + ("1".equals(attributes[1]) || "t".equalsIgnoreCase(attributes[1])
+                        || "true".equalsIgnoreCase(attributes[1]) ? "1" : "0");
+            }
+            statement.execute("ALTER TABLE `" + table + "` MODIFY COLUMN " + identifier +
+                    " TINYINT(1)" + nullability + defaultValue);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to normalize MySQL boolean column " + table + "." + column, e);
+        }
+    }
+
+    private String[] columnAttributes(Connection connection, String table, String column) {
+        try (java.sql.PreparedStatement ps = connection.prepareStatement(
+                "SELECT IS_NULLABLE, COLUMN_DEFAULT FROM information_schema.COLUMNS " +
+                        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?")) {
+            ps.setString(1, table);
+            ps.setString(2, column);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new String[]{rs.getString(1), rs.getString(2)};
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to inspect MySQL column attributes " + table + "." + column, e);
+        }
+        return new String[]{"YES", null};
+    }
+
+    private void ensureTsKvDictionaryAutoIncrement(Connection connection) {
+        if (!columnExists(connection, "ts_kv_dictionary", "key_id")) {
+            return;
+        }
+        createIndexIfMissing(connection, "ts_kv_dictionary", "ts_kv_dictionary_key_id_unq", "key_id", true);
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE ts_kv_dictionary MODIFY COLUMN key_id INT NOT NULL AUTO_INCREMENT");
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to enable MySQL auto increment for ts_kv_dictionary.key_id", e);
+        }
+    }
+
+    private void executeDdl(Connection connection, String sql) {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to ensure MySQL schema using: " + sql, e);
+        }
     }
 
     private void migrateResourceTable(Connection connection) {
@@ -166,10 +285,23 @@ public class SqlDatabaseUpgradeService implements DatabaseEntitiesUpgradeService
     }
 
     private void ensureMySql364Schema(Connection connection) {
+        ensureLongTextColumn(connection, "dashboard", "configuration");
         createIndexIfMissing(connection, "notification", "idx_notification_delivery_method_recipient_id_created_time",
                 "delivery_method, recipient_id, created_time");
         createIndexIfMissing(connection, "notification", "idx_notification_delivery_method_recipient_id_unread",
                 "delivery_method, recipient_id, status");
+    }
+
+    private void ensureLongTextColumn(Connection connection, String table, String column) {
+        String dataType = columnType(connection, table, column);
+        if (dataType == null || "longtext".equals(dataType)) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE `" + table + "` MODIFY COLUMN `" + column + "` LONGTEXT NULL");
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to convert MySQL column " + table + "." + column + " to LONGTEXT", e);
+        }
     }
 
     private void addColumnIfMissing(Connection connection, String table, String column, String definition) {

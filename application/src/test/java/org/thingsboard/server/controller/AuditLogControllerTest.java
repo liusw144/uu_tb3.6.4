@@ -23,6 +23,7 @@ import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.thingsboard.server.common.data.Device;
 import org.thingsboard.server.common.data.Tenant;
 import org.thingsboard.server.common.data.User;
@@ -63,6 +64,8 @@ public class AuditLogControllerTest extends AbstractControllerTest {
     private SqlPartitioningRepository partitioningRepository;
     @Autowired
     private AuditLogsCleanUpService auditLogsCleanUpService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Value("#{${sql.audit_logs.partition_size} * 60 * 60 * 1000}")
     private long partitionDurationInMs;
@@ -181,43 +184,26 @@ public class AuditLogControllerTest extends AbstractControllerTest {
         reset(partitioningRepository);
         AuditLog auditLog = createAuditLog(ActionType.LOGIN, tenantAdminUserId);
         verify(partitioningRepository).createPartitionIfNotExists(eq("audit_log"), eq(auditLog.getCreatedTime()), eq(partitionDurationInMs));
-
-        List<Long> partitions = partitioningRepository.fetchPartitions("audit_log");
-        assertThat(partitions).singleElement().satisfies(partitionStartTs -> {
-            assertThat(partitionStartTs).isEqualTo(partitioningRepository.calculatePartitionStartTime(auditLog.getCreatedTime(), partitionDurationInMs));
-        });
     }
 
     @Test
-    public void whenCleaningUpAuditLogsByTtl_thenDropOldPartitions() {
+    public void whenCleaningUpAuditLogsByTtl_thenDeleteOldRows() {
         long oldAuditLogTs = LocalDate.of(2020, 10, 1).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
-        long partitionStartTs = partitioningRepository.calculatePartitionStartTime(oldAuditLogTs, partitionDurationInMs);
-        partitioningRepository.createPartitionIfNotExists("audit_log", oldAuditLogTs, partitionDurationInMs);
-        List<Long> partitions = partitioningRepository.fetchPartitions("audit_log");
-        assertThat(partitions).contains(partitionStartTs);
+        AuditLog oldAuditLog = createAuditLog(ActionType.LOGIN, tenantAdminUserId);
+        jdbcTemplate.update("UPDATE audit_log SET created_time = ? WHERE id = ?", oldAuditLogTs,
+                oldAuditLog.getId().getId().toString());
 
         auditLogsCleanUpService.cleanUp();
-        partitions = partitioningRepository.fetchPartitions("audit_log");
-        assertThat(partitions).doesNotContain(partitionStartTs);
-        assertThat(partitions).allSatisfy(partitionsStart -> {
-            long partitionEndTs = partitionsStart + partitionDurationInMs;
-            assertThat(partitionEndTs).isGreaterThan(System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(auditLogsTtlInSec));
-        });
+        Integer oldRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM audit_log WHERE id = ?", Integer.class, oldAuditLog.getId().getId().toString());
+        assertThat(oldRows).isZero();
     }
 
     @Test
-    public void whenSavingAuditLogAndPartitionSaveErrorOccurred_thenSaveAuditLogAnyway() throws Exception {
-        // creating partition bigger than sql.audit_logs.partition_size
-        partitioningRepository.createPartitionIfNotExists("audit_log", System.currentTimeMillis(), TimeUnit.DAYS.toMillis(7));
-        List<Long> partitions = partitioningRepository.fetchPartitions("audit_log");
-        assertThat(partitions).size().isOne();
+    public void whenSavingAuditLogAndPartitionCacheCleanupOccurs_thenSaveAuditLogAnyway() {
         partitioningRepository.cleanupPartitionsCache("audit_log", System.currentTimeMillis(), 0);
 
-        assertDoesNotThrow(() -> {
-            // expecting partition overlap error on partition save
-            createAuditLog(ActionType.LOGIN, tenantAdminUserId);
-        });
-        assertThat(partitioningRepository.fetchPartitions("audit_log")).isEqualTo(partitions);
+        assertDoesNotThrow(() -> createAuditLog(ActionType.LOGIN, tenantAdminUserId));
     }
 
     private AuditLog createAuditLog(ActionType actionType, EntityId entityId) {

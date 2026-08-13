@@ -13,7 +13,7 @@ version: '3.0'
 services:
   mysql:
     restart: always
-    image: "mysql:5.7.44"
+    image: "mysql:${MYSQL_VERSION:-5.7.44}"
     ports:
       - "3306"
     environment:

@@ -95,7 +95,7 @@ public interface RuleChainDebugEventRepository extends EventRepository<RuleChain
     @Transactional
     @Modifying
     @Query(nativeQuery = true,
-            value = "DELETE FROM rule_chain_debug_event e WHERE " +
+            value = "DELETE e FROM rule_chain_debug_event AS e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +

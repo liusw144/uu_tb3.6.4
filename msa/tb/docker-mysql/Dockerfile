@@ -14,7 +14,7 @@ ENV DATABASE_TS_LATEST_TYPE=sql
 ENV MYSQL_DATA=/data/db
 
 ENV SPRING_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
-ENV SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/thingsboard?useSSL=false\&useUnicode=true\&characterEncoding=UTF-8\&serverTimezone=UTC
+ENV SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/thingsboard?useSSL=false\&allowPublicKeyRetrieval=true\&useUnicode=true\&characterEncoding=UTF-8\&serverTimezone=UTC
 ENV SPRING_DATASOURCE_USERNAME=root
 ENV SPRING_DATASOURCE_PASSWORD=root
 

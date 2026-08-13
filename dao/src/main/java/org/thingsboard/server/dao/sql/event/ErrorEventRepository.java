@@ -92,7 +92,7 @@ public interface ErrorEventRepository extends EventRepository<ErrorEventEntity, 
     @Transactional
     @Modifying
     @Query(nativeQuery = true,
-            value = "DELETE FROM error_event e WHERE " +
+            value = "DELETE e FROM error_event AS e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +

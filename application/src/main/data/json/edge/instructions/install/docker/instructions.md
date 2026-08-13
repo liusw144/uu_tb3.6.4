@@ -27,7 +27,7 @@ services:
       - "5683-5688:5683-5688/udp"
     environment:
       SPRING_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tb_edge?useSSL=false&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tb_edge?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
       CLOUD_ROUTING_KEY: ${CLOUD_ROUTING_KEY}
@@ -41,7 +41,7 @@ services:
     ${EXTRA_HOSTS}
   mysql:
     restart: always
-    image: "mysql:5.7.44"
+    image: "mysql:${MYSQL_VERSION:-5.7.44}"
     ports:
       - "3306"
     environment:

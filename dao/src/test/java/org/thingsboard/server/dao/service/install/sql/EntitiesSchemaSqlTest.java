@@ -30,7 +30,7 @@ import java.nio.file.Path;
 @DaoSqlTest
 public class EntitiesSchemaSqlTest extends AbstractServiceTest {
 
-    @Value("${classpath:mysql/schema-views-and-functions.sql}")
+    @Value("${classpath:sql/schema-views-and-functions.sql}")
     private Path installViewsPath;
 
     @Autowired

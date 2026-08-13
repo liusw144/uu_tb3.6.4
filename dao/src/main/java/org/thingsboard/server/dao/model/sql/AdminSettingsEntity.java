@@ -48,7 +48,7 @@ public final class AdminSettingsEntity extends BaseSqlEntity<AdminSettings> impl
     @Type(type = "uuid-char")
     private UUID tenantId;
 
-    @Column(name = ADMIN_SETTINGS_KEY_PROPERTY)
+    @Column(name = "`" + ADMIN_SETTINGS_KEY_PROPERTY + "`")
     private String key;
 
     @Type(type = "json")

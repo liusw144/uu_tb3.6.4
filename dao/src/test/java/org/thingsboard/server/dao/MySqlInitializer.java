@@ -21,15 +21,15 @@ import java.util.List;
 public class MySqlInitializer {
 
     private static final List<String> SQL_FILES = List.of(
-            "mysql/schema-entities.sql",
-            "mysql/schema-entities-idx.sql",
-            "mysql/schema-views-and-functions.sql",
-            "mysql/schema-ts.sql",
+            "sql/schema-entities.sql",
+            "sql/schema-entities-idx.sql",
+            "sql/schema-views-and-functions.sql",
+            "sql/schema-ts.sql",
             "sql/system-data.sql");
 
     public static void initDb(Connection connection) {
         cleanUpDb(connection);
-        log.info("Initializing MySQL 5.7 test database...");
+        log.info("Initializing MySQL test database...");
         try {
             for (String sqlFile : SQL_FILES) {
                 URL url = Resources.getResource(sqlFile);
@@ -44,7 +44,7 @@ public class MySqlInitializer {
         } catch (Exception e) {
             throw new RuntimeException("Unable to initialize MySQL test database", e);
         }
-        log.info("MySQL 5.7 test database initialized");
+        log.info("MySQL test database initialized");
     }
 
     private static void cleanUpDb(Connection connection) {
