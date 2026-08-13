@@ -41,7 +41,7 @@ public class AttributeKvCompositeKey implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(name = ENTITY_TYPE_COLUMN)
     private EntityType entityType;
-    @Column(name = ENTITY_ID_COLUMN, columnDefinition = "uuid")
+    @Column(name = ENTITY_ID_COLUMN, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID entityId;
     @Column(name = ATTRIBUTE_TYPE_COLUMN)

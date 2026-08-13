@@ -39,12 +39,12 @@ import static org.thingsboard.server.dao.model.ModelConstants.WIDGET_TYPE_ORDER_
 public final class WidgetsBundleWidgetEntity implements ToData<WidgetsBundleWidget> {
 
     @Id
-    @Column(name = "widgets_bundle_id", columnDefinition = "uuid")
+    @Column(name = "widgets_bundle_id", columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID widgetsBundleId;
 
     @Id
-    @Column(name = "widget_type_id", columnDefinition = "uuid")
+    @Column(name = "widget_type_id", columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID widgetTypeId;
 

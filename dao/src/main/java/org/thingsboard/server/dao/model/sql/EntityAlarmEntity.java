@@ -44,7 +44,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.TENANT_ID_COLUMN;
 @IdClass(EntityAlarmCompositeKey.class)
 public final class EntityAlarmEntity implements ToData<EntityAlarm> {
 
-    @Column(name = TENANT_ID_COLUMN, columnDefinition = "uuid")
+    @Column(name = TENANT_ID_COLUMN, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID tenantId;
 
@@ -52,12 +52,12 @@ public final class EntityAlarmEntity implements ToData<EntityAlarm> {
     private String entityType;
 
     @Id
-    @Column(name = ENTITY_ID_COLUMN, columnDefinition = "uuid")
+    @Column(name = ENTITY_ID_COLUMN, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID entityId;
 
     @Id
-    @Column(name = "alarm_id", columnDefinition = "uuid")
+    @Column(name = "alarm_id", columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID alarmId;
 
@@ -67,7 +67,7 @@ public final class EntityAlarmEntity implements ToData<EntityAlarm> {
     @Column(name = "alarm_type")
     private String alarmType;
 
-    @Column(name = CUSTOMER_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = CUSTOMER_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID customerId;
 

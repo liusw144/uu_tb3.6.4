@@ -448,8 +448,8 @@ public class EntityKeyMapping {
             String attrNumAlias = getSortOrderNumAlias();
             String attrVarcharAlias = getSortOrderStrAlias();
             String attrSortOrderSelection =
-                    String.format("ifnull(%s.dbl_v, cast(%s.long_v as double precision), (case when %s.bool_v then 1 else 0 end)) %s," +
-                            "ifnull(%s.str_v, cast(%s.json_v as char), '') %s", alias, alias, alias, attrNumAlias, alias, alias, attrVarcharAlias);
+                    String.format("coalesce(%s.dbl_v, cast(%s.long_v as decimal(65, 30)), (case when %s.bool_v then 1 else 0 end)) as %s," +
+                            "coalesce(%s.str_v, cast(%s.json_v as char), '') as %s", alias, alias, alias, attrNumAlias, alias, alias, attrVarcharAlias);
             return String.join(", ", attrValSelection, attrTsSelection, attrSortOrderSelection);
         } else {
             return String.join(", ", attrValSelection, attrTsSelection);

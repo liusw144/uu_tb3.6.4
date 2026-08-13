@@ -44,7 +44,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.ALARM_COMMENT_TYPE
 @MappedSuperclass
 public abstract class AbstractAlarmCommentEntity<T extends AlarmComment> extends BaseSqlEntity<T> implements BaseEntity<T> {
 
-    @Column(name = ALARM_COMMENT_ALARM_ID, columnDefinition = "uuid")
+    @Column(name = ALARM_COMMENT_ALARM_ID, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID alarmId;
 

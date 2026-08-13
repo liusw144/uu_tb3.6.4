@@ -63,7 +63,8 @@ public class JpaNotificationRuleDao extends JpaAbstractDao<NotificationRuleEntit
 
     @Override
     public boolean existsByTenantIdAndTargetId(TenantId tenantId, NotificationTargetId targetId) {
-        return notificationRuleRepository.existsByTenantIdAndRecipientsConfigContaining(tenantId.getId(), targetId.getId().toString());
+        return notificationRuleRepository.countByTenantIdAndRecipientsConfigContaining(
+                tenantId.getId(), targetId.getId().toString()) > 0;
     }
 
     @Override

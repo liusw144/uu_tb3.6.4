@@ -43,10 +43,10 @@ public interface NotificationRuleRepository extends JpaRepository<NotificationRu
                                                              @Param("searchText") String searchText,
                                                              Pageable pageable);
 
-    @Query("SELECT count(r) > 0 FROM NotificationRuleEntity r WHERE r.tenantId = :tenantId " +
-            "AND CAST(r.recipientsConfig AS text) LIKE concat('%', :searchString, '%')")
-    boolean existsByTenantIdAndRecipientsConfigContaining(@Param("tenantId") UUID tenantId,
-                                                          @Param("searchString") String searchString);
+    @Query(value = "SELECT COUNT(*) FROM notification_rule r WHERE r.tenant_id = :tenantId " +
+            "AND r.recipients_config LIKE CONCAT('%', :searchString, '%')", nativeQuery = true)
+    long countByTenantIdAndRecipientsConfigContaining(@Param("tenantId") UUID tenantId,
+                                                      @Param("searchString") String searchString);
 
     List<NotificationRuleEntity> findAllByTenantIdAndTriggerTypeAndEnabled(UUID tenantId, NotificationRuleTriggerType triggerType, boolean enabled);
 

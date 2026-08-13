@@ -78,7 +78,7 @@ public final class DeviceProfileEntity extends BaseSqlEntity<DeviceProfile> {
     @Column(name = ModelConstants.DEVICE_PROFILE_IS_DEFAULT_PROPERTY)
     private boolean isDefault;
 
-    @Column(name = ModelConstants.DEVICE_PROFILE_DEFAULT_RULE_CHAIN_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_PROFILE_DEFAULT_RULE_CHAIN_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID defaultRuleChainId;
 
@@ -104,7 +104,7 @@ public final class DeviceProfileEntity extends BaseSqlEntity<DeviceProfile> {
     @Type(type = "uuid-char")
     private UUID softwareId;
 
-    @Column(name = ModelConstants.DEVICE_PROFILE_DEFAULT_EDGE_RULE_CHAIN_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_PROFILE_DEFAULT_EDGE_RULE_CHAIN_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID defaultEdgeRuleChainId;
 

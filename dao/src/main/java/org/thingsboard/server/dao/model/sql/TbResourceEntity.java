@@ -54,7 +54,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.SEARCH_TEXT_PROPER
 @Table(name = RESOURCE_TABLE_NAME)
 public class TbResourceEntity extends BaseSqlEntity<TbResource> {
 
-    @Column(name = RESOURCE_TENANT_ID_COLUMN, columnDefinition = "uuid")
+    @Column(name = RESOURCE_TENANT_ID_COLUMN, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID tenantId;
 

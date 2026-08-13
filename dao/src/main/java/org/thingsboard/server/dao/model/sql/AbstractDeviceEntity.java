@@ -43,11 +43,11 @@ import java.util.UUID;
 @MappedSuperclass
 public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEntity<T> {
 
-    @Column(name = ModelConstants.DEVICE_TENANT_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_TENANT_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID tenantId;
 
-    @Column(name = ModelConstants.DEVICE_CUSTOMER_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_CUSTOMER_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID customerId;
 
@@ -64,15 +64,15 @@ public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEnti
     @Column(name = ModelConstants.DEVICE_ADDITIONAL_INFO_PROPERTY)
     private JsonNode additionalInfo;
 
-    @Column(name = ModelConstants.DEVICE_DEVICE_PROFILE_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_DEVICE_PROFILE_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID deviceProfileId;
 
-    @Column(name = ModelConstants.DEVICE_FIRMWARE_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_FIRMWARE_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID firmwareId;
 
-    @Column(name = ModelConstants.DEVICE_SOFTWARE_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.DEVICE_SOFTWARE_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID softwareId;
 
@@ -80,7 +80,7 @@ public abstract class AbstractDeviceEntity<T extends Device> extends BaseSqlEnti
     @Column(name = ModelConstants.DEVICE_DEVICE_DATA_PROPERTY, columnDefinition = "json")
     private JsonNode deviceData;
 
-    @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID externalId;
 

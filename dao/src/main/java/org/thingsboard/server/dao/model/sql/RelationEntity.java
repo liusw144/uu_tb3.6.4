@@ -49,7 +49,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.RELATION_TYPE_PROP
 public final class RelationEntity implements ToData<EntityRelation> {
 
     @Id
-    @Column(name = RELATION_FROM_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = RELATION_FROM_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID fromId;
 
@@ -58,7 +58,7 @@ public final class RelationEntity implements ToData<EntityRelation> {
     private String fromType;
 
     @Id
-    @Column(name = RELATION_TO_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = RELATION_TO_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID toId;
 

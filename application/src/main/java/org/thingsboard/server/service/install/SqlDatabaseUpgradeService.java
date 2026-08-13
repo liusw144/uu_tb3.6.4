@@ -285,22 +285,102 @@ public class SqlDatabaseUpgradeService implements DatabaseEntitiesUpgradeService
     }
 
     private void ensureMySql364Schema(Connection connection) {
-        ensureLongTextColumn(connection, "dashboard", "configuration");
+        ensureMySqlTextCapacity(connection);
+        refreshMySqlViewsAndFunctions(connection);
         createIndexIfMissing(connection, "notification", "idx_notification_delivery_method_recipient_id_created_time",
                 "delivery_method, recipient_id, created_time");
         createIndexIfMissing(connection, "notification", "idx_notification_delivery_method_recipient_id_unread",
                 "delivery_method, recipient_id, status");
     }
 
-    private void ensureLongTextColumn(Connection connection, String table, String column) {
+    private void refreshMySqlViewsAndFunctions(Connection connection) {
+        try {
+            Path functionsFile = Paths.get(installScripts.getDataDir(), "sql", "schema-views-and-functions.sql");
+            loadSql(functionsFile, connection);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to refresh MySQL views and alarm functions", e);
+        }
+    }
+
+    private void ensureMySqlTextCapacity(Connection connection) {
+        String[][] mediumTextColumns = {
+                {"asset_profile", "image"}, {"audit_log", "action_data"},
+                {"audit_log", "action_failure_details"}, {"dashboard", "assigned_customers"},
+                {"dashboard", "image"}, {"device_profile", "image"},
+                {"notification_request", "info"}, {"rule_node_state", "state_data"},
+                {"widget_type", "image"}, {"widgets_bundle", "image"}
+        };
+        String[][] longTextColumns = {
+                {"admin_settings", "json_value"}, {"alarm", "additional_info"},
+                {"alarm", "propagate_relation_types"}, {"asset", "additional_info"},
+                {"asset_profile", "description"}, {"attribute_kv", "str_v"},
+                {"component_descriptor", "configuration_descriptor"}, {"customer", "additional_info"},
+                {"customer", "address"}, {"customer", "address2"},
+                {"dashboard", "configuration"}, {"device", "additional_info"},
+                {"device_credentials", "credentials_value"}, {"device_profile", "description"},
+                {"edge", "additional_info"}, {"edge_event", "body"},
+                {"entity_view", "keys"}, {"entity_view", "additional_info"},
+                {"error_event", "service_id"}, {"error_event", "e_method"},
+                {"error_event", "e_error"}, {"lc_event", "service_id"},
+                {"lc_event", "e_type"}, {"lc_event", "e_error"},
+                {"notification_request", "template"}, {"notification_template", "configuration"},
+                {"notification_target", "configuration"}, {"oauth2_client_registration_info", "additional_info"},
+                {"oauth2_client_registration_template", "additional_info"},
+                {"oauth2_client_registration_template", "comment"},
+                {"oauth2_registration", "additional_info"}, {"ota_package", "additional_info"},
+                {"queue", "additional_info"}, {"relation", "additional_info"},
+                {"resource", "descriptor"}, {"resource", "etag"},
+                {"rpc", "additional_info"}, {"rpc", "request"}, {"rpc", "response"},
+                {"rule_chain", "additional_info"}, {"rule_chain", "configuration"},
+                {"rule_chain_debug_event", "service_id"}, {"rule_chain_debug_event", "e_message"},
+                {"rule_chain_debug_event", "e_error"}, {"rule_node", "additional_info"},
+                {"rule_node", "configuration"}, {"rule_node_debug_event", "service_id"},
+                {"rule_node_debug_event", "e_type"}, {"rule_node_debug_event", "e_entity_type"},
+                {"rule_node_debug_event", "e_msg_type"}, {"rule_node_debug_event", "e_data_type"},
+                {"rule_node_debug_event", "e_relation_type"}, {"rule_node_debug_event", "e_data"},
+                {"rule_node_debug_event", "e_metadata"}, {"rule_node_debug_event", "e_error"},
+                {"stats_event", "service_id"}, {"tb_user", "additional_info"},
+                {"tenant", "additional_info"}, {"tenant", "address"}, {"tenant", "address2"},
+                {"tenant_profile", "description"}, {"ts_kv", "str_v"},
+                {"ts_kv_latest", "str_v"}, {"user_auth_settings", "two_fa_settings"},
+                {"user_credentials", "additional_info"}
+        };
+        for (String[] column : mediumTextColumns) {
+            ensureTextColumn(connection, column[0], column[1], "MEDIUMTEXT");
+        }
+        for (String[] column : longTextColumns) {
+            ensureTextColumn(connection, column[0], column[1], "LONGTEXT");
+        }
+    }
+
+    private void ensureTextColumn(Connection connection, String table, String column, String targetType) {
         String dataType = columnType(connection, table, column);
-        if (dataType == null || "longtext".equals(dataType)) {
+        if (dataType == null || textCapacity(dataType) >= textCapacity(targetType)) {
             return;
         }
+        String[] attributes = columnAttributes(connection, table, column);
+        String nullability = "NO".equals(attributes[0]) ? " NOT NULL" : " NULL";
         try (Statement statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE `" + table + "` MODIFY COLUMN `" + column + "` LONGTEXT NULL");
+            statement.execute("ALTER TABLE `" + table + "` MODIFY COLUMN `" + column + "` " +
+                    targetType + nullability);
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to convert MySQL column " + table + "." + column + " to LONGTEXT", e);
+            throw new RuntimeException("Failed to convert MySQL column " + table + "." + column +
+                    " to " + targetType, e);
+        }
+    }
+
+    private int textCapacity(String dataType) {
+        switch (dataType.toLowerCase()) {
+            case "tinytext":
+                return 1;
+            case "text":
+                return 2;
+            case "mediumtext":
+                return 3;
+            case "longtext":
+                return 4;
+            default:
+                return 0;
         }
     }
 

@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
 public abstract class BaseSqlEntity<D> implements BaseEntity<D> {
 
     @Id
-    @Column(name = ModelConstants.ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     protected UUID id;
 

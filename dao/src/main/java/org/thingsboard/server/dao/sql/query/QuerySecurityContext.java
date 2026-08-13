@@ -17,19 +17,14 @@ package org.thingsboard.server.dao.sql.query;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.id.CustomerId;
 import org.thingsboard.server.common.data.id.TenantId;
-
-import javax.persistence.Column;
 
 @AllArgsConstructor
 public class QuerySecurityContext {
 
     @Getter
-    @Column(name ="tenant_id",columnDefinition = "varchar")
-//    @Type(type = "org.hibernate.type.UUIDCharType.objectToSQLString()")
     private final TenantId tenantId;
     @Getter
     private final CustomerId customerId;

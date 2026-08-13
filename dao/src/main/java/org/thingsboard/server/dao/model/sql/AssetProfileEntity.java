@@ -53,7 +53,7 @@ public final class AssetProfileEntity extends BaseSqlEntity<AssetProfile> {
     @Column(name = ModelConstants.ASSET_PROFILE_IS_DEFAULT_PROPERTY)
     private boolean isDefault;
 
-    @Column(name = ModelConstants.ASSET_PROFILE_DEFAULT_RULE_CHAIN_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.ASSET_PROFILE_DEFAULT_RULE_CHAIN_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID defaultRuleChainId;
 
@@ -64,7 +64,7 @@ public final class AssetProfileEntity extends BaseSqlEntity<AssetProfile> {
     @Column(name = ModelConstants.ASSET_PROFILE_DEFAULT_QUEUE_NAME_PROPERTY)
     private String defaultQueueName;
 
-    @Column(name = ModelConstants.ASSET_PROFILE_DEFAULT_EDGE_RULE_CHAIN_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = ModelConstants.ASSET_PROFILE_DEFAULT_EDGE_RULE_CHAIN_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID defaultEdgeRuleChainId;
 

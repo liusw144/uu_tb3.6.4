@@ -48,15 +48,15 @@ import static org.thingsboard.server.dao.model.ModelConstants.EDGE_TYPE_PROPERTY
 @MappedSuperclass
 public abstract class AbstractEdgeEntity<T extends Edge> extends BaseSqlEntity<T> {
 
-    @Column(name = EDGE_TENANT_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = EDGE_TENANT_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID tenantId;
 
-    @Column(name = EDGE_CUSTOMER_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = EDGE_CUSTOMER_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID customerId;
 
-    @Column(name = EDGE_ROOT_RULE_CHAIN_ID_PROPERTY, columnDefinition = "uuid")
+    @Column(name = EDGE_ROOT_RULE_CHAIN_ID_PROPERTY, columnDefinition = "varchar(36)")
     @Type(type = "uuid-char")
     private UUID rootRuleChainId;
 

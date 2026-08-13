@@ -72,13 +72,13 @@ CREATE VIEW device_info_view AS SELECT * FROM device_info_active_attribute_view;
 -- STATEMENT --
 DROP FUNCTION IF EXISTS acknowledge_alarm
 -- STATEMENT --
-CREATE FUNCTION `acknowledge_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `acknowledge_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  acknowledged1 VARCHAR(5);
     declare modified varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
-    declare old text;
+    declare result LONGTEXT;
+    declare old LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -110,12 +110,12 @@ END;
 -- STATEMENT --
 DROP FUNCTION IF EXISTS assign_alarm
 -- STATEMENT --
-CREATE FUNCTION `assign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`u_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `assign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`u_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  assigneeId VARCHAR(36);
     declare modified varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
+    declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -141,12 +141,12 @@ END;
 -- STATEMENT --
 DROP FUNCTION IF EXISTS clear_alarm
 -- STATEMENT --
-CREATE  FUNCTION `clear_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint,`a_details` text) RETURNS text CHARSET utf8mb4
+CREATE  FUNCTION `clear_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint,`a_details` LONGTEXT) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  assigneeId VARCHAR(36);
     declare isCleared varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
+    declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -176,19 +176,19 @@ END;
 -- STATEMENT --
 DROP FUNCTION IF EXISTS create_or_update_active_alarm
 -- STATEMENT --
-CREATE FUNCTION `create_or_update_active_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255), `a_creation_enabled` varchar(5)) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `create_or_update_active_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` LONGTEXT, `a_propagate` TINYINT(1), `a_propagate_to_owner` TINYINT(1), `a_propagate_to_tenant` TINYINT(1), `a_propagation_types` LONGTEXT, `a_creation_enabled` TINYINT(1)) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
         declare nullId varchar(36) default '13814000-1dd2-11b2-8080-808080808080';
     DECLARE  oldId VARCHAR(36);
         declare modified varchar(5) default 'false';
         declare i int default 0;
-        declare old text;
-        declare result text;
+        declare old LONGTEXT;
+        declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.tenant_id = t_id AND a.originator_id = a_o_id AND a.type = a_type AND a.cleared = false ORDER BY a.start_ts DESC FOR UPDATE;
+    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.tenant_id = t_id AND a.originator_id = a_o_id AND a.type = a_type AND a.cleared = 0 ORDER BY a.start_ts DESC FOR UPDATE;
         select count(*) as c into i from alarm_tmp;
     IF i<=0 THEN
-        IF LCASE(a_creation_enabled) = 'false' THEN
+        IF a_creation_enabled = 0 THEN
             drop TEMPORARY TABLE alarm_tmp;
                         RETURN '{\"success\":false}';
         END IF;
@@ -234,9 +234,11 @@ BEGIN
             propagate_relation_types = a_propagation_types
         WHERE a.id = oldId
           AND a.tenant_id = t_id
-          AND (severity != a_severity OR start_ts != a_start_ts OR end_ts != a_end_ts OR additional_info != a_details
-            OR propagate != a_propagate OR propagate_to_owner != a_propagate_to_owner OR
-               propagate_to_tenant != a_propagate_to_tenant OR propagate_relation_types != a_propagation_types);
+          AND (NOT (severity <=> a_severity) OR NOT (start_ts <=> a_start_ts) OR NOT (end_ts <=> a_end_ts)
+               OR NOT (additional_info <=> a_details) OR NOT (propagate <=> a_propagate)
+               OR NOT (propagate_to_owner <=> a_propagate_to_owner)
+               OR NOT (propagate_to_tenant <=> a_propagate_to_tenant)
+               OR NOT (propagate_relation_types <=> a_propagation_types));
         select row_count() into i;
         IF i > 0 THEN
                         select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
@@ -263,12 +265,12 @@ END;
 -- STATEMENT --
 DROP FUNCTION IF EXISTS unassign_alarm
 -- STATEMENT --
-CREATE  FUNCTION `unassign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
+CREATE  FUNCTION `unassign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  assigneeId VARCHAR(36);
     declare modified varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
+    declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -294,13 +296,13 @@ END;
 -- STATEMENT --
 DROP FUNCTION IF EXISTS update_alarm
 -- STATEMENT --
-CREATE  FUNCTION `update_alarm`(`t_id` varchar(36), `a_id` varchar(36), `a_severity` varchar(255), `a_start_ts` bigint,`a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255)) RETURNS text CHARSET utf8mb4
+CREATE  FUNCTION `update_alarm`(`t_id` varchar(36), `a_id` varchar(36), `a_severity` varchar(255), `a_start_ts` bigint,`a_end_ts` bigint, `a_details` LONGTEXT, `a_propagate` TINYINT(1), `a_propagate_to_owner` TINYINT(1), `a_propagate_to_tenant` TINYINT(1), `a_propagation_types` LONGTEXT) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  oldId VARCHAR(36);
         declare modified varchar(5) default 'false';
         declare i int default 0;
-        declare old text;
-        declare result text;
+        declare old LONGTEXT;
+        declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id  FOR UPDATE;
         select count(*) as c into i from alarm_tmp;
@@ -319,9 +321,11 @@ BEGIN
         propagate_relation_types = a_propagation_types
     WHERE a.id = a_id
       AND a.tenant_id = t_id
-      AND (severity != a_severity OR start_ts != a_start_ts OR end_ts != a_end_ts OR additional_info != a_details
-        OR propagate != a_propagate OR propagate_to_owner != a_propagate_to_owner OR
-           propagate_to_tenant != a_propagate_to_tenant OR propagate_relation_types != a_propagation_types);
+      AND (NOT (severity <=> a_severity) OR NOT (start_ts <=> a_start_ts) OR NOT (end_ts <=> a_end_ts)
+           OR NOT (additional_info <=> a_details) OR NOT (propagate <=> a_propagate)
+           OR NOT (propagate_to_owner <=> a_propagate_to_owner)
+           OR NOT (propagate_to_tenant <=> a_propagate_to_tenant)
+           OR NOT (propagate_relation_types <=> a_propagation_types));
             select row_count() into i;
             IF i > 0 THEN
                 select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,

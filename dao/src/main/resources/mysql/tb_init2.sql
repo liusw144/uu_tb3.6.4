@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS admin_settings (
     id varchar(36) NOT NULL,
     tenant_id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    json_value text,
+    json_value LONGTEXT,
     `key` varchar(255),
     PRIMARY KEY (`id`)
 );
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS alarm (
     created_time bigint NOT NULL,
     ack_ts bigint,
     clear_ts bigint,
-    additional_info varchar(2000),
+    additional_info LONGTEXT,
     end_ts bigint,
     originator_id VARCHAR(36),
     originator_type integer,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS alarm (
     assignee_id VARCHAR(36),
     tenant_id VARCHAR(36),
     customer_id VARCHAR(36),
-    propagate_relation_types varchar(1000),
+    propagate_relation_types LONGTEXT,
     type varchar(255),
     propagate_to_owner TINYINT(1),
     propagate_to_tenant TINYINT(1),
@@ -73,9 +73,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
     user_id varchar(36),
     user_name varchar(255),
     action_type varchar(255),
-    action_data text,
+    action_data MEDIUMTEXT,
     action_status varchar(255),
-    action_failure_details text,
+    action_failure_details MEDIUMTEXT,
     PRIMARY KEY (id)
 );
 
@@ -86,9 +86,9 @@ CREATE TABLE IF NOT EXISTS attribute_kv (
   attribute_type varchar(200),
   attribute_key varchar(200),
   bool_v TINYINT(1),
-  str_v text,
+  str_v LONGTEXT,
   long_v bigint,
-  dbl_v double precision,
+  dbl_v DOUBLE,
   json_v json,
   last_update_ts bigint,
   PRIMARY KEY (entity_type, entity_id, attribute_type, attribute_key)
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS component_descriptor (
     created_time bigint NOT NULL,
     actions varchar(255),
     clazz varchar(255),
-    configuration_descriptor text,
+    configuration_descriptor LONGTEXT,
     configuration_version int DEFAULT 0,
     name varchar(255),
     scope varchar(255),
@@ -117,9 +117,9 @@ CREATE TABLE IF NOT EXISTS component_descriptor (
 CREATE TABLE IF NOT EXISTS customer (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(255),
-    address varchar(255),
-    address2 varchar(255),
+    additional_info LONGTEXT,
+    address LONGTEXT,
+    address2 LONGTEXT,
     city varchar(255),
     country varchar(255),
     email varchar(255),
@@ -138,12 +138,12 @@ CREATE TABLE IF NOT EXISTS dashboard (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
     configuration LONGTEXT,
-    assigned_customers text,
+    assigned_customers MEDIUMTEXT,
     tenant_id varchar(36),
     title varchar(255),
     mobile_hide TINYINT(1) DEFAULT '0',
     mobile_order int,
-    image text,
+    image MEDIUMTEXT,
     external_id varchar(36),
     PRIMARY KEY(id),
     CONSTRAINT dashboard_external_id_unq_key UNIQUE (tenant_id, external_id)
@@ -153,8 +153,8 @@ CREATE TABLE IF NOT EXISTS dashboard (
 CREATE TABLE IF NOT EXISTS rule_chain (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(255),
-    configuration text,
+    additional_info LONGTEXT,
+    configuration LONGTEXT,
     name varchar(255),
     type varchar(255),
     first_rule_node_id varchar(36),
@@ -170,9 +170,9 @@ CREATE TABLE IF NOT EXISTS rule_node (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
     rule_chain_id varchar(36),
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     configuration_version int DEFAULT 0,
-    configuration text,
+    configuration LONGTEXT,
     type varchar(255),
     name varchar(255),
     debug_mode TINYINT(1),
@@ -189,7 +189,7 @@ CREATE TABLE IF NOT EXISTS rule_node_state (
     rule_node_id varchar(36) NOT NULL,
     entity_type varchar(32) NOT NULL,
     entity_id varchar(36) NOT NULL,
-    state_data text NOT NULL,
+    state_data MEDIUMTEXT NOT NULL,
     PRIMARY KEY(id),
     CONSTRAINT rule_node_state_unq_key UNIQUE (rule_node_id, entity_id),
     CONSTRAINT fk_rule_node_state_node_id FOREIGN KEY (rule_node_id) REFERENCES rule_node(id) ON DELETE CASCADE
@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS ota_package (
     checksum varchar(1020),
     data longblob,
     data_size bigint,
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     PRIMARY KEY(id),
     CONSTRAINT ota_package_tenant_title_version_unq_key UNIQUE (tenant_id, title, version)
 );
@@ -229,7 +229,7 @@ CREATE TABLE IF NOT EXISTS queue (
     pack_processing_timeout bigint,
     submit_strategy varchar(255),
     processing_strategy varchar(255),
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     PRIMARY KEY (id)
 );
 
@@ -238,8 +238,8 @@ CREATE TABLE IF NOT EXISTS asset_profile (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
     name varchar(255),
-    image text,
-    description varchar(255),
+    image MEDIUMTEXT,
+    description LONGTEXT,
     is_default TINYINT(1),
     tenant_id varchar(36),
     default_rule_chain_id varchar(36),
@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS asset_profile (
 CREATE TABLE IF NOT EXISTS asset (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     customer_id varchar(36),
     asset_profile_id varchar(36) NOT NULL,
     name varchar(255),
@@ -280,11 +280,11 @@ CREATE TABLE IF NOT EXISTS device_profile (
     created_time bigint NOT NULL,
     name varchar(255),
     type varchar(255),
-    image text,
+    image MEDIUMTEXT,
     transport_type varchar(255),
     provision_type varchar(255),
     profile_data json,
-    description varchar(255),
+    description LONGTEXT,
     is_default TINYINT(1),
     tenant_id varchar(36),
     firmware_id varchar(36),
@@ -364,7 +364,7 @@ CREATE TABLE IF NOT EXISTS yys_product_manufactor (
 CREATE TABLE IF NOT EXISTS device (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     customer_id varchar(36),
     device_profile_id varchar(36) NOT NULL,
     device_data json,
@@ -390,7 +390,7 @@ CREATE TABLE IF NOT EXISTS device_credentials (
     created_time bigint NOT NULL,
     credentials_id varchar(255),
     credentials_type varchar(255),
-    credentials_value varchar(255),
+    credentials_value LONGTEXT,
     device_id varchar(36),
     PRIMARY KEY (id),
     CONSTRAINT device_credentials_id_unq_key UNIQUE (credentials_id),
@@ -403,17 +403,17 @@ CREATE TABLE IF NOT EXISTS rule_node_debug_event (
     tenant_id varchar(36) NOT NULL ,
     ts bigint NOT NULL,
     entity_id varchar(36) NOT NULL,
-    service_id varchar(255),
-    e_type varchar(255),
+    service_id LONGTEXT,
+    e_type LONGTEXT,
     e_entity_id varchar(36),
-    e_entity_type varchar(255),
+    e_entity_type LONGTEXT,
     e_msg_id varchar(36),
-    e_msg_type varchar(255),
-    e_data_type varchar(255),
-    e_relation_type varchar(255),
-    e_data varchar(1000),
-    e_metadata varchar(1000),
-    e_error varchar(1000),
+    e_msg_type LONGTEXT,
+    e_data_type LONGTEXT,
+    e_relation_type LONGTEXT,
+    e_data LONGTEXT,
+    e_metadata LONGTEXT,
+    e_error LONGTEXT,
     PRIMARY KEY (id)
 );
 
@@ -423,9 +423,9 @@ CREATE TABLE IF NOT EXISTS rule_chain_debug_event (
     tenant_id varchar(36) NOT NULL,
     ts bigint NOT NULL,
     entity_id varchar(36) NOT NULL,
-    service_id varchar(255) NOT NULL,
-    e_message varchar(1000),
-    e_error varchar(1000),
+    service_id LONGTEXT NOT NULL,
+    e_message LONGTEXT,
+    e_error LONGTEXT,
     PRIMARY KEY (id)
 );
 
@@ -435,7 +435,7 @@ CREATE TABLE IF NOT EXISTS stats_event (
     tenant_id varchar(36) NOT NULL,
     ts bigint NOT NULL,
     entity_id varchar(36) NOT NULL,
-    service_id varchar(255) NOT NULL,
+    service_id LONGTEXT NOT NULL,
     e_messages_processed bigint NOT NULL,
     e_errors_occurred bigint NOT NULL,
     PRIMARY KEY (id)
@@ -447,10 +447,10 @@ CREATE TABLE IF NOT EXISTS lc_event (
     tenant_id varchar(36) NOT NULL,
     ts bigint NOT NULL,
     entity_id varchar(36) NOT NULL,
-    service_id varchar(255) NOT NULL,
-    e_type varchar(255) NOT NULL,
+    service_id LONGTEXT NOT NULL,
+    e_type LONGTEXT NOT NULL,
     e_success TINYINT(1) NOT NULL,
-    e_error varchar(2000),
+    e_error LONGTEXT,
     PRIMARY KEY (id)
 );
 
@@ -460,9 +460,9 @@ CREATE TABLE IF NOT EXISTS error_event (
     tenant_id varchar(36) NOT NULL,
     ts bigint NOT NULL,
     entity_id varchar(36) NOT NULL,
-    service_id varchar(255) NOT NULL,
-    e_method varchar(255) NOT NULL,
-    e_error varchar(2000),
+    service_id LONGTEXT NOT NULL,
+    e_method LONGTEXT NOT NULL,
+    e_error LONGTEXT,
     PRIMARY KEY (id)
 );
 
@@ -473,7 +473,7 @@ CREATE TABLE IF NOT EXISTS relation (
     to_type varchar(100),
     relation_type_group varchar(200),
     relation_type varchar(100),
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     PRIMARY KEY (from_id, from_type, relation_type_group, relation_type, to_id, to_type)
 );
 
@@ -481,7 +481,7 @@ CREATE TABLE IF NOT EXISTS relation (
 CREATE TABLE IF NOT EXISTS tb_user (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     authority varchar(255),
     customer_id varchar(36),
     email varchar(255),
@@ -499,7 +499,7 @@ CREATE TABLE IF NOT EXISTS tenant_profile (
     created_time bigint NOT NULL,
     name varchar(255),
     profile_data json,
-    description varchar(255),
+    description LONGTEXT,
     is_default TINYINT(1),
     isolated_tb_core TINYINT(1),
     isolated_tb_rule_engine TINYINT(1),
@@ -511,10 +511,10 @@ CREATE TABLE IF NOT EXISTS tenant_profile (
 CREATE TABLE IF NOT EXISTS tenant (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(255),
+    additional_info LONGTEXT,
     tenant_profile_id varchar(36) NOT NULL,
-    address varchar(255),
-    address2 varchar(255),
+    address LONGTEXT,
+    address2 LONGTEXT,
     city varchar(255),
     country varchar(255),
     email varchar(255),
@@ -536,7 +536,7 @@ CREATE TABLE IF NOT EXISTS user_credentials (
     password varchar(255),
     reset_token varchar(255) UNIQUE,
     user_id varchar(36) UNIQUE,
-    additional_info VARCHAR(2000) DEFAULT '{}',
+    additional_info LONGTEXT,
     UNIQUE INDEX `unique_a_token`(`activate_token`),
     UNIQUE INDEX `unique_r_token`(`reset_token`),
     UNIQUE INDEX `unique_uid`(`user_id`),
@@ -550,7 +550,7 @@ CREATE TABLE IF NOT EXISTS widget_type (
     descriptor longtext,
     name varchar(255),
     tenant_id varchar(36),
-    image text,
+    image MEDIUMTEXT,
     deprecated TINYINT(1) NOT NULL DEFAULT '0',
     description varchar(1024),
     tags text,
@@ -567,7 +567,7 @@ CREATE TABLE IF NOT EXISTS widgets_bundle (
     alias varchar(255),
     tenant_id varchar(36),
     title varchar(255),
-    image text,
+    image MEDIUMTEXT,
     description varchar(1024),
     widgets_bundle_order int,
     external_id varchar(36),
@@ -598,10 +598,10 @@ CREATE TABLE IF NOT EXISTS entity_view (
     customer_id varchar(36),
     type varchar(255),
     name varchar(255),
-    `keys` text,
+    `keys` LONGTEXT,
     start_ts bigint,
     end_ts bigint,
-    additional_info varchar(1000),
+    additional_info LONGTEXT,
     external_id varchar(36),
     PRIMARY KEY (id),
     UNIQUE INDEX `entity_view_external_id_unq_key`(tenant_id, external_id)
@@ -614,9 +614,9 @@ CREATE TABLE IF NOT EXISTS ts_kv_latest
     `key` int NOT NULL,
     ts bigint NOT NULL,
     bool_v TINYINT(1),
-    str_v text,
+    str_v LONGTEXT,
     long_v bigint,
-    dbl_v double precision,
+    dbl_v DOUBLE,
     json_v json,
     PRIMARY KEY (entity_id, `key`)
 );
@@ -644,7 +644,7 @@ CREATE TABLE IF NOT EXISTS oauth2_registration (
     id varchar(36) NOT NULL,
     oauth2_params_id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(1000),
+    additional_info LONGTEXT,
     client_id varchar(255),
     client_secret varchar(2048),
     authorization_uri varchar(255),
@@ -704,7 +704,7 @@ CREATE TABLE IF NOT EXISTS oauth2_mobile (
 CREATE TABLE IF NOT EXISTS oauth2_client_registration_template (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(1000),
+    additional_info LONGTEXT,
     provider_id varchar(255),
     authorization_uri varchar(255),
     token_uri varchar(255),
@@ -722,7 +722,7 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_template (
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
     basic_always_full_screen TINYINT(1),
-    comment varchar(1000),
+    comment LONGTEXT,
     login_button_icon varchar(255),
     login_button_label varchar(255),
     help_link varchar(255),
@@ -736,7 +736,7 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
     id varchar(36) NOT NULL,
     enabled TINYINT(1),
     created_time bigint NOT NULL,
-    additional_info varchar(1000),
+    additional_info LONGTEXT,
     client_id varchar(255),
     client_secret varchar(255),
     authorization_uri varchar(255),
@@ -807,8 +807,8 @@ CREATE TABLE IF NOT EXISTS resource (
     search_text varchar(255),
     file_name varchar(255) NOT NULL,
     data longblob,
-    etag varchar(1000),
-    descriptor text,
+    etag LONGTEXT,
+    descriptor LONGTEXT,
     preview longblob,
     is_public TINYINT(1) DEFAULT '1',
     public_resource_key varchar(32),
@@ -822,7 +822,7 @@ CREATE TABLE IF NOT EXISTS resource (
 CREATE TABLE IF NOT EXISTS edge (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
-    additional_info varchar(1000),
+    additional_info LONGTEXT,
     customer_id varchar(36),
     root_rule_chain_id varchar(36),
     type varchar(255),
@@ -846,7 +846,7 @@ CREATE TABLE IF NOT EXISTS edge_event (
     edge_event_uid varchar(255),
     entity_id varchar(36),
     edge_event_action varchar(255),
-    body text,
+    body LONGTEXT,
     tenant_id varchar(36),
     ts bigint NOT NULL,
     PRIMARY KEY (seq_id)
@@ -858,9 +858,9 @@ CREATE TABLE IF NOT EXISTS rpc (
     tenant_id varchar(36) NOT NULL,
     device_id varchar(36) NOT NULL,
     expiration_time bigint NOT NULL,
-    request text NOT NULL,
-    response text,
-    additional_info text,
+    request LONGTEXT NOT NULL,
+    response LONGTEXT,
+    additional_info LONGTEXT,
     status varchar(255) NOT NULL,
     PRIMARY KEY (id)
 );
@@ -869,7 +869,7 @@ CREATE TABLE IF NOT EXISTS user_auth_settings (
     id varchar(36) NOT NULL,
     created_time bigint NOT NULL,
     user_id varchar(36) NOT NULL,
-    two_fa_settings varchar(1000),
+    two_fa_settings LONGTEXT,
     PRIMARY KEY (id),
     CONSTRAINT `fk_user_auth_settings_user_id` FOREIGN KEY (`user_id`) REFERENCES `tb_user` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
   CONSTRAINT `user_auth_settings_user_id_key` UNIQUE (`user_id`)
@@ -881,7 +881,7 @@ CREATE TABLE IF NOT EXISTS notification_target (
     created_time BIGINT NOT NULL,
     tenant_id VARChar(36) NOT NULL,
     name VARCHAR(255) NOT NULL,
-    configuration text NOT NULL,
+    configuration LONGTEXT NOT NULL,
     external_id  VARCHAR(36) ,
     PRIMARY KEY (id),
     unique index  `uq_notification_target_name`  (tenant_id, name),
@@ -895,7 +895,7 @@ CREATE TABLE IF NOT EXISTS notification_template (
     tenant_id VARChar(36) NOT NULL,
     name VARCHAR(255) NOT NULL,
     notification_type VARCHAR(50) NOT NULL,
-    configuration text NOT NULL,
+    configuration LONGTEXT NOT NULL,
     external_id  VARCHAR(36) ,
     PRIMARY KEY (id),
     unique index  `uq_notification_template_name`  (tenant_id, name),
@@ -927,8 +927,8 @@ CREATE TABLE IF NOT EXISTS notification_request (
     tenant_id VARChar(36) NOT NULL,
     targets text NOT NULL,
     template_id  VARCHAR(36) ,
-    template text,
-    info text,
+    template LONGTEXT,
+    info MEDIUMTEXT,
     additional_config VARCHAR(1000),
     originator_entity_id  VARCHAR(36) ,
     originator_entity_type VARCHAR(32),
@@ -982,9 +982,9 @@ CREATE TABLE ts_kv (
   `key` int NOT NULL,
   ts bigint NOT NULL,
   bool_v TINYINT(1),
-  str_v text,
-  long_v int8,
-  dbl_v float,
+  str_v LONGTEXT,
+  long_v BIGINT,
+  dbl_v DOUBLE,
   json_v json,
   PRIMARY KEY (entity_id, `key`, ts)
 );
@@ -1058,13 +1058,13 @@ FROM widget_type t;
 ----------函数及存储过程------------------------
 ------------------------------------------- */
 DELIMITER $$
-CREATE FUNCTION `acknowledge_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `acknowledge_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  acknowledged1 VARCHAR(5);
     declare modified varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
-    declare old text;
+    declare result LONGTEXT;
+    declare old LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -1093,12 +1093,12 @@ BEGIN
 END$$
 
 
-CREATE FUNCTION `assign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`u_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `assign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`u_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  assigneeId VARCHAR(36);
     declare modified varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
+    declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -1121,12 +1121,12 @@ BEGIN
         
 END$$
 
-CREATE  FUNCTION `clear_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint,`a_details` text) RETURNS text CHARSET utf8mb4
+CREATE  FUNCTION `clear_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint,`a_details` LONGTEXT) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  assigneeId VARCHAR(36);
     declare isCleared varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
+    declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -1153,19 +1153,19 @@ BEGIN
         
 END$$
 
-CREATE FUNCTION `create_or_update_active_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255), `a_creation_enabled` varchar(5)) RETURNS text CHARSET utf8mb4
+CREATE FUNCTION `create_or_update_active_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` LONGTEXT, `a_propagate` TINYINT(1), `a_propagate_to_owner` TINYINT(1), `a_propagate_to_tenant` TINYINT(1), `a_propagation_types` LONGTEXT, `a_creation_enabled` TINYINT(1)) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
         declare nullId varchar(36) default '13814000-1dd2-11b2-8080-808080808080';
     DECLARE  oldId VARCHAR(36);
         declare modified varchar(5) default 'false';
         declare i int default 0;
-        declare old text;
-        declare result text;
+        declare old LONGTEXT;
+        declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.tenant_id = t_id AND a.originator_id = a_o_id AND a.type = a_type AND a.cleared = false ORDER BY a.start_ts DESC FOR UPDATE;
+    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.tenant_id = t_id AND a.originator_id = a_o_id AND a.type = a_type AND a.cleared = 0 ORDER BY a.start_ts DESC FOR UPDATE;
         select count(*) as c into i from alarm_tmp;
     IF i<=0 THEN
-        IF LCASE(a_creation_enabled) = 'false' THEN
+        IF a_creation_enabled = 0 THEN
             drop TEMPORARY TABLE alarm_tmp;
                         RETURN '{\"success\":false}';
         END IF;
@@ -1211,9 +1211,11 @@ BEGIN
             propagate_relation_types = a_propagation_types
         WHERE a.id = oldId
           AND a.tenant_id = t_id
-          AND (severity != a_severity OR start_ts != a_start_ts OR end_ts != a_end_ts OR additional_info != a_details
-            OR propagate != a_propagate OR propagate_to_owner != a_propagate_to_owner OR
-               propagate_to_tenant != a_propagate_to_tenant OR propagate_relation_types != a_propagation_types);
+          AND (NOT (severity <=> a_severity) OR NOT (start_ts <=> a_start_ts) OR NOT (end_ts <=> a_end_ts)
+               OR NOT (additional_info <=> a_details) OR NOT (propagate <=> a_propagate)
+               OR NOT (propagate_to_owner <=> a_propagate_to_owner)
+               OR NOT (propagate_to_tenant <=> a_propagate_to_tenant)
+               OR NOT (propagate_relation_types <=> a_propagation_types));
         select row_count() into i;
         IF i > 0 THEN
                         select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
@@ -1237,12 +1239,12 @@ BEGIN
     RETURN result;
 END$$
 
-CREATE  FUNCTION `unassign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS text CHARSET utf8mb4
+CREATE  FUNCTION `unassign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  assigneeId VARCHAR(36);
     declare modified varchar(5) default 'false';
     declare i int default 0;
-    declare result text;
+    declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
     select count(*) as c into i from alarm_tmp;
@@ -1265,13 +1267,13 @@ BEGIN
         
 END$$
 
-CREATE  FUNCTION `update_alarm`(`t_id` varchar(36), `a_id` varchar(36), `a_severity` varchar(255), `a_start_ts` bigint,`a_end_ts` bigint, `a_details` varchar(2000), `a_propagate` varchar(5), `a_propagate_to_owner` varchar(5), `a_propagate_to_tenant` varchar(5), `a_propagation_types` varchar(255)) RETURNS text CHARSET utf8mb4
+CREATE  FUNCTION `update_alarm`(`t_id` varchar(36), `a_id` varchar(36), `a_severity` varchar(255), `a_start_ts` bigint,`a_end_ts` bigint, `a_details` LONGTEXT, `a_propagate` TINYINT(1), `a_propagate_to_owner` TINYINT(1), `a_propagate_to_tenant` TINYINT(1), `a_propagation_types` LONGTEXT) RETURNS LONGTEXT CHARSET utf8mb4
 BEGIN
     DECLARE  oldId VARCHAR(36);
         declare modified varchar(5) default 'false';
         declare i int default 0;
-        declare old text;
-        declare result text;
+        declare old LONGTEXT;
+        declare result LONGTEXT;
     CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
     INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id  FOR UPDATE;
         select count(*) as c into i from alarm_tmp;
@@ -1290,9 +1292,11 @@ BEGIN
         propagate_relation_types = a_propagation_types
     WHERE a.id = a_id
       AND a.tenant_id = t_id
-      AND (severity != a_severity OR start_ts != a_start_ts OR end_ts != a_end_ts OR additional_info != a_details
-        OR propagate != a_propagate OR propagate_to_owner != a_propagate_to_owner OR
-           propagate_to_tenant != a_propagate_to_tenant OR propagate_relation_types != a_propagation_types);
+      AND (NOT (severity <=> a_severity) OR NOT (start_ts <=> a_start_ts) OR NOT (end_ts <=> a_end_ts)
+           OR NOT (additional_info <=> a_details) OR NOT (propagate <=> a_propagate)
+           OR NOT (propagate_to_owner <=> a_propagate_to_owner)
+           OR NOT (propagate_to_tenant <=> a_propagate_to_tenant)
+           OR NOT (propagate_relation_types <=> a_propagation_types));
             select row_count() into i;
             IF i > 0 THEN
                 select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
