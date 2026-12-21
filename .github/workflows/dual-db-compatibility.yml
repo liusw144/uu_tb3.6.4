@@ -1,0 +1,214 @@
+#
+# Copyright © 2016-2024 The Thingsboard Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+name: Dual-DB Compatibility (PostgreSQL 16 + MySQL 5.7 / 8.0 / 8.4)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'pom.xml'
+      - 'common/dao-api/**'
+      - 'dao/**'
+      - 'application/**'
+      - 'rule-engine/**'
+      - 'docker/mysql-prod-verify/**'
+      - '.github/workflows/dual-db-compatibility.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'pom.xml'
+      - 'common/dao-api/**'
+      - 'dao/**'
+      - 'application/**'
+      - 'rule-engine/**'
+      - 'docker/mysql-prod-verify/**'
+      - '.github/workflows/dual-db-compatibility.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: dual-db-compat-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  postgres-16:
+    name: PostgreSQL 16 (Upstream Baseline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: thingsboard
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    env:
+      PGPASSWORD: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/thingsboard
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DRIVER_CLASS_NAME: org.postgresql.Driver
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '11'
+          cache: 'maven'
+
+      - name: Initialize PostgreSQL 16 schema (official v3.6.4 SQL)
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          fi
+          psql -h 127.0.0.1 -p 5432 -U postgres -d thingsboard -v ON_ERROR_STOP=1 -c "ALTER DATABASE thingsboard SET lc_messages = 'C';"
+          for f in \
+            dao/src/main/resources/sql/schema-ts-psql.sql \
+            dao/src/main/resources/sql/schema-entities.sql \
+            dao/src/main/resources/sql/schema-entities-idx.sql \
+            dao/src/main/resources/sql/schema-entities-idx-psql-addon.sql \
+            dao/src/main/resources/sql/schema-views-and-functions.sql \
+            dao/src/test/resources/sql/system-data.sql; do
+            psql -h 127.0.0.1 -p 5432 -U postgres -d thingsboard -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+
+      - name: Build & install reactor up to application (JDK 11, skip yarn)
+        run: >
+          mvn install -B -T 1C
+          -pl application -am
+          -P!yarn-build
+          -Dskip.installnodenpm=true
+          -Dskip.yarn=true
+          -DskipTests
+          -Dmaven.javadoc.skip=true
+          -Dspring-boot.repackage.skip=true
+
+      - name: Run PostgreSQL core DAO regression
+        run: >
+          mvn test -B -pl dao
+          -Dtest=AlarmServiceTest,AlarmCommentServiceTest,OtaPackageServiceTest,DeviceProfileServiceTest,AdminSettingsServiceTest,TimeseriesServiceSqlTest,WidgetTypeServiceTest
+          -DfailIfNoTests=false
+
+      - name: Run PostgreSQL full E2E & native partitioning tests
+        run: >
+          mvn test -B -pl application
+          -Dtest=DualDatabaseTelemetryRuleAlarmIntegrationTest,AuditLogControllerTest,EdgeEventControllerTest
+          -DfailIfNoTests=false
+
+  mysql-matrix:
+    name: MySQL ${{ matrix.mysql_version }} (Linux lower_case_table_names=0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql_version: ['5.7.44', '8.0.46', '8.4.8']
+
+    env:
+      MYSQL_VERSION: ${{ matrix.mysql_version }}
+      MYSQL_VERIFY_PORT: '13306'
+      MYSQL_ROOT_PASSWORD: root_admin_pass
+      MYSQL_DATABASE: thingsboard
+      MYSQL_TEST_URL: jdbc:mysql://127.0.0.1:13306/thingsboard?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+      MYSQL_TEST_USERNAME: tb_app
+      MYSQL_TEST_PASSWORD: tb_app_pass
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:13306/thingsboard?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+      SPRING_DATASOURCE_USERNAME: tb_app
+      SPRING_DATASOURCE_PASSWORD: tb_app_pass
+      SPRING_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '11'
+          cache: 'maven'
+
+      - name: Start Linux MySQL ${{ matrix.mysql_version }} container (least-privilege & strict flags)
+        run: |
+          docker compose -f docker/mysql-prod-verify/docker-compose.yml up -d --wait
+          if [[ "${MYSQL_VERSION}" != 5.* ]]; then
+            docker exec tb-mysql-prod-verify mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -e "SET GLOBAL sql_require_primary_key = ON;"
+          fi
+          docker exec tb-mysql-prod-verify mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -e "
+            SELECT VERSION() AS version,
+                   @@lower_case_table_names AS lower_case_table_names,
+                   @@log_bin AS log_bin,
+                   @@log_bin_trust_function_creators AS trust_fn_creators;
+            SHOW VARIABLES LIKE '%isolation%';
+            SHOW GRANTS FOR 'tb_app'@'%';
+          "
+
+      - name: Build & install reactor up to application (JDK 11, skip yarn)
+        run: >
+          mvn install -B -T 1C
+          -pl application -am
+          -P!yarn-build
+          -Dskip.installnodenpm=true
+          -Dskip.yarn=true
+          -DskipTests
+          -Dmaven.javadoc.skip=true
+          -Dspring-boot.repackage.skip=true
+
+      - name: Verify MySQL schema, views, 0 stored functions & PK compliance (tb_app)
+        run: mvn test -B -pl dao -Dtest=MySqlScriptsCompatibilityTest -DfailIfNoTests=false
+
+      - name: Verify MySQL 3.6.0 -> 3.6.4 upgrade pipeline (tb_app)
+        run: mvn test -B -pl application -Dtest=SqlDatabaseUpgradeServiceMySqlTest -DfailIfNoTests=false
+
+      - name: Run MySQL core DAO regression (hot-plug auto-detection)
+        run: >
+          mvn test -B -pl dao
+          -Dtest=AlarmServiceTest,OtaPackageServiceTest,AdminSettingsServiceTest,TimeseriesServiceSqlTest,WidgetTypeServiceTest
+          -DfailIfNoTests=false
+
+      - name: Run MySQL full telemetry -> rule chain -> alarm -> query E2E
+        run: >
+          mvn test -B -pl application
+          -Dtest=DualDatabaseTelemetryRuleAlarmIntegrationTest
+          -DfailIfNoTests=false
+
+      - name: Verify mysqldump backup & cross-schema restore (SQL SECURITY INVOKER)
+        run: |
+          docker exec tb-mysql-prod-verify sh -c "mysqldump -uroot -p${MYSQL_ROOT_PASSWORD} --single-transaction --set-gtid-purged=OFF thingsboard > /tmp/tb_backup.sql"
+          docker exec tb-mysql-prod-verify sh -c "mysql -uroot -p${MYSQL_ROOT_PASSWORD} -e 'DROP DATABASE IF EXISTS tb_restore_check; CREATE DATABASE tb_restore_check CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;' && mysql -uroot -p${MYSQL_ROOT_PASSWORD} tb_restore_check < /tmp/tb_backup.sql"
+          SRC_CNT=$(docker exec tb-mysql-prod-verify mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='thingsboard';")
+          DST_CNT=$(docker exec tb-mysql-prod-verify mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='tb_restore_check';")
+          echo "Backup/Restore object counts: source=${SRC_CNT}, restored=${DST_CNT}"
+          test "${SRC_CNT}" -eq "${DST_CNT}"
+
+      - name: Tear down MySQL container
+        if: always()
+        run: docker compose -f docker/mysql-prod-verify/docker-compose.yml down -v || true

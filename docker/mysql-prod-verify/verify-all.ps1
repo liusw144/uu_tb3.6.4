@@ -62,8 +62,8 @@ try {
         SELECT VERSION() AS version,
                @@lower_case_table_names AS lower_case_table_names,
                @@log_bin AS log_bin,
-               @@log_bin_trust_function_creators AS trust_fn_creators,
-               @@transaction_isolation AS tx_isolation;
+               @@log_bin_trust_function_creators AS trust_fn_creators;
+        SHOW VARIABLES LIKE '%isolation%';
         SHOW GRANTS FOR 'tb_app'@'%';
     "
 
