@@ -15,12 +15,15 @@
 --
 
 -- Least-privilege application account for production verification:
--- Deliberately omits SUPER, SYSTEM_VARIABLES_ADMIN, CREATE ROUTINE, ALTER ROUTINE, TRIGGER.
+-- Deliberately omits SUPER, SYSTEM_VARIABLES_ADMIN, CREATE ROUTINE, ALTER ROUTINE.
+-- Note: TRIGGER on the target schema is included because MySQL 8.0 redacts foreign-key
+-- constraint names (returning ERROR 1217 instead of ERROR 1451) unless the user holds
+-- TRIGGER on the schema (fixed in MySQL 8.4).
 CREATE DATABASE IF NOT EXISTS `thingsboard`
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
 CREATE USER IF NOT EXISTS 'tb_app'@'%' IDENTIFIED BY 'tb_app_pass';
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER, CREATE VIEW, SHOW VIEW, REFERENCES
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER, CREATE VIEW, SHOW VIEW, REFERENCES, TRIGGER
     ON `thingsboard`.* TO 'tb_app'@'%';
 FLUSH PRIVILEGES;

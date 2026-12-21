@@ -4,7 +4,7 @@ This suite validates all 4 production-critical MySQL risks on **Linux (`lower_ca
 
 1. **Risk 1 — Linux Case Sensitivity & Least-Privilege Account**:
    - Enforces `lower_case_table_names=0`, `log_bin=ON`, `log_bin_trust_function_creators=0`, `transaction_isolation=READ-COMMITTED`, and `sql_require_primary_key=ON` (MySQL 8.0 / 8.4).
-   - Runs schema init, 3.6.0→3.6.4 upgrade, and full telemetry/rule-chain/alarm E2E using the least-privilege `tb_app` account (NO `SUPER`, NO `CREATE ROUTINE`).
+   - Runs schema init, 3.6.0→3.6.4 upgrade, and full telemetry/rule-chain/alarm E2E using the least-privilege `tb_app` account (NO `SUPER`, NO `CREATE ROUTINE`; includes schema-level `TRIGGER` so MySQL 8.0 exposes FK constraint names in `ERROR 1451` rather than redacting to `ERROR 1217`).
 2. **Risk 2 — High-Concurrency Alarm Deadlock & Atomicity Stress**:
    - Hammers the same `(originator, type)` across 32 concurrent threads performing mixed `createOrUpdate`, `ack`, `clear`, `assign`, `unassign` operations via `MySqlAlarmDao` / `MySqlAlarmAtomicOperations`.
 3. **Risk 3 — Million-Row `ts_kv` Bulk Ingestion, `EXPLAIN` Index Audit & Batched TTL Cleanup**:

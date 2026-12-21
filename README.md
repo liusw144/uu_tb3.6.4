@@ -60,6 +60,7 @@ SPRING_DATASOURCE_PASSWORD=thingsboard
 > - **Zero Stored Functions**: All alarm atomic operations run transactionally in Java (`@Transactional` + `SELECT ... FOR UPDATE`), so MySQL works out of the box with default `log_bin=ON` and `log_bin_trust_function_creators=0` (no `SUPER` privilege required).
 > - **Cloud RDS / Group Replication Ready**: Every MySQL base table declares an explicit `PRIMARY KEY`, compatible with `sql_require_primary_key=ON` on MySQL 8.0 / 8.4.
 > - **Recommended Database Charset**: Create the schema with `CREATE DATABASE thingsboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`.
+> - **Least-Privilege Account (MySQL 8.0 Note)**: No global/admin privileges (`SUPER`, `CREATE ROUTINE`) are required; on MySQL 8.0, grant schema-level `TRIGGER` (in addition to DML/DDL/`REFERENCES`) on `thingsboard.*` so MySQL returns detailed FK constraint names (`ERROR 1451` instead of redacted `ERROR 1217`) for friendly validation errors.
 > - **Explicit Override (Optional)**: You may also explicitly set `DATABASE_SQL_TYPE=mysql` (or `postgres`) if desired.
 
 ### 3. Docker Compose (PostgreSQL / Hybrid / MySQL)
