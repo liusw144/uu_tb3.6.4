@@ -103,4 +103,4 @@ mvn test -pl application -Dtest=DualDatabaseTelemetryRuleAlarmIntegrationTest
 
 ## Licenses
 
-This project is released under [Apache 2.0 License](./LICENSE).
+This project is released under [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE).
