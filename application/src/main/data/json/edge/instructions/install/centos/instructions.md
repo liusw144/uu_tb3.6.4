@@ -39,20 +39,104 @@ OpenJDK Runtime Environment (...)
 OpenJDK 64-Bit Server VM (build ...)
 ```
 
-#### Configure MySQL 5.7 or 8.x
-ThingsBoard Edge supports MySQL 5.7 and 8.x as local storage in this distribution.
+#### Configure PostgreSQL
+ThingsBoard Edge uses PostgreSQL database as a local storage.
+Instructions listed below will help you to install PostgreSQL.
 
 ```bash
-sudo yum install -y https://dev.mysql.com/get/mysql57-community-release-el7-11.noarch.rpm
-sudo yum install -y mysql-community-server
-sudo systemctl enable --now mysqld
+# Update your system
+sudo yum update
 {:copy-code}
 ```
 
-Create the ThingsBoard Edge database and user after completing the standard MySQL root-password setup:
+**For CentOS 7:**
 
 ```bash
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS tb_edge CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'tb_edge'@'localhost' IDENTIFIED BY 'PUT_YOUR_MYSQL_PASSWORD_HERE'; GRANT ALL PRIVILEGES ON tb_edge.* TO 'tb_edge'@'localhost'; FLUSH PRIVILEGES;"
+# Install the repository RPM (for CentOS 7):
+sudo yum -y install https://download.postgresql.org/pub/repos/yum/reporpms/EL-7-x86_64/pgdg-redhat-repo-latest.noarch.rpm
+# Install packages
+sudo yum -y install epel-release yum-utils
+sudo yum-config-manager --enable pgdg15
+sudo yum install postgresql15-server postgresql15
+# Initialize your PostgreSQL DB
+sudo /usr/pgsql-15/bin/postgresql-15-setup initdb
+sudo systemctl start postgresql-15
+# Optional: Configure PostgreSQL to start on boot
+sudo systemctl enable --now postgresql-15
+
+{:copy-code}
+```
+
+**For CentOS 8:**
+
+```bash
+# Install the repository RPM (for CentOS 8):
+sudo yum -y install https://download.postgresql.org/pub/repos/yum/reporpms/EL-8-x86_64/pgdg-redhat-repo-latest.noarch.rpm
+# Install packages
+sudo dnf -qy module disable postgresql
+sudo dnf -y install postgresql15 postgresql15-server
+# Initialize your PostgreSQL DB
+sudo /usr/pgsql-15/bin/postgresql-15-setup initdb
+sudo systemctl start postgresql-15
+# Optional: Configure PostgreSQL to start on boot
+sudo systemctl enable --now postgresql-15
+
+{:copy-code}
+```
+
+Once PostgreSQL is installed you may want to create a new user or set the password for the main user.
+The instructions below will help to set the password for main PostgreSQL user:
+
+```text
+sudo su - postgres
+psql
+\password
+\q
+```
+
+Then, press "Ctrl+D" to return to main user console.
+
+After configuring the password, edit the pg_hba.conf to use MD5 authentication with the postgres user.
+
+Edit pg_hba.conf file:
+
+```bash
+sudo nano /var/lib/pgsql/15/data/pg_hba.conf
+{:copy-code}
+```
+
+Locate the following lines:
+
+```text
+# IPv4 local connections:
+host    all             all             127.0.0.1/32            ident
+```
+
+Replace `ident` with `md5`:
+
+```text
+host    all             all             127.0.0.1/32            md5
+```
+
+Finally, you should restart the PostgreSQL service to initialize the new configuration:
+
+```bash
+sudo systemctl restart postgresql-15.service
+{:copy-code}
+```
+
+Connect to the database to create ThingsBoard Edge DB:
+
+```bash
+psql -U postgres -d postgres -h 127.0.0.1 -W
+{:copy-code}
+```
+
+Execute create database statement:
+
+```bash
+CREATE DATABASE tb_edge;
+\q
 {:copy-code}
 ```
 
@@ -86,7 +170,7 @@ EOL'
 ```
 
 ##### [Optional] Database Configuration
-Configure the MySQL datasource in **/etc/tb-edge/conf/tb-edge.conf**:
+In case you changed default PostgreSQL datasource settings (**postgres**/**postgres**) please update the configuration file (**/etc/tb-edge/conf/tb-edge.conf**) with your actual values:
 
 ```bash
 sudo nano /etc/tb-edge/conf/tb-edge.conf
@@ -94,14 +178,13 @@ sudo nano /etc/tb-edge/conf/tb-edge.conf
 ```
 
 Please update the following lines in your configuration file. Make sure **to replace**:
-- Replace 'tb_edge' with your actual MySQL username if needed;
-- Replace 'PUT_YOUR_MYSQL_PASSWORD_HERE' with your actual MySQL password.
+- Replace 'postgres' with your actual PostgreSQL username;
+- Replace 'PUT_YOUR_POSTGRESQL_PASSWORD_HERE' with your actual PostgreSQL password.
 
 ```bash
-export SPRING_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
-export SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/tb_edge?useSSL=false\&allowPublicKeyRetrieval=true\&useUnicode=true\&characterEncoding=UTF-8\&serverTimezone=UTC
-export SPRING_DATASOURCE_USERNAME=tb_edge
-export SPRING_DATASOURCE_PASSWORD=PUT_YOUR_MYSQL_PASSWORD_HERE
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/tb_edge
+export SPRING_DATASOURCE_USERNAME=postgres
+export SPRING_DATASOURCE_PASSWORD=PUT_YOUR_POSTGRESQL_PASSWORD_HERE
 {:copy-code}
 ```
 
@@ -145,3 +228,4 @@ Once started, you will be able to open **ThingsBoard Edge UI** using the followi
 ###### NOTE: Edge HTTP bind port update
 
 Use next **ThingsBoard Edge UI** link **http://localhost:18080** if you updated HTTP 8080 bind port to **18080**.
+

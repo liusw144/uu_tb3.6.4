@@ -35,7 +35,7 @@ import static org.thingsboard.server.dao.model.ModelConstants.KEY_ID_COLUMN;
 public final class TsKvDictionary {
 
     @Id
-    @Column(name = KEY_COLUMN)
+    @Column(name = "\"key\"")
     private String key;
 
     @Column(name = KEY_ID_COLUMN, unique = true, columnDefinition="int")

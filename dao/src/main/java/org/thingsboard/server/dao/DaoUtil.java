@@ -15,11 +15,9 @@
  */
 package org.thingsboard.server.dao;
 
-import com.fasterxml.jackson.databind.util.BeanUtil;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.util.CollectionUtils;
 import org.thingsboard.server.common.data.EntityInfo;
 import org.thingsboard.server.common.data.EntitySubtype;
@@ -56,17 +54,9 @@ public abstract class DaoUtil {
     public static <T> PageData<T> pageToPageData(Page<T> page) {
         return new PageData<>(page.getContent(), page.getTotalPages(), page.getTotalElements(), page.hasNext());
     }
-//    public static <T> PageData<T> pageMapToPageDataBean(Page<Map> page) {
-//        return new PageData<>(page.getContent().forEach();, page.getTotalPages(), page.getTotalElements(), page.hasNext());
-//    }
-
 
     public static Pageable toPageable(PageLink pageLink) {
         return toPageable(pageLink, Collections.emptyMap());
-    }
-
-    public static Pageable toPageableNotUnSorted(PageLink pageLink) {
-        return PageRequest.of(pageLink.getPage(), pageLink.getPageSize());
     }
 
     public static Pageable toPageable(PageLink pageLink, Map<String, String> columnMap) {
@@ -162,6 +152,49 @@ public abstract class DaoUtil {
         } else {
             return null;
         }
+    }
+
+    public static UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof UUID) {
+            return (UUID) value;
+        }
+        return UUID.fromString(value.toString());
+    }
+
+    public static boolean toBoolean(Object value) {
+        if (value == null) {
+            return false;
+        }
+        if (value instanceof Boolean) {
+            return (Boolean) value;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).intValue() != 0;
+        }
+        return Boolean.parseBoolean(value.toString());
+    }
+
+    public static long toLong(Object value) {
+        if (value == null) {
+            return 0L;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        return Long.parseLong(value.toString());
+    }
+
+    public static int toInt(Object value) {
+        if (value == null) {
+            return 0;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        return Integer.parseInt(value.toString());
     }
 
     public static List<EntitySubtype> convertTenantEntityTypesToDto(UUID tenantUUID, EntityType entityType, List<String> types) {

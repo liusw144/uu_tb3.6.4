@@ -26,10 +26,7 @@ services:
       - "1883:1883"
       - "5683-5688:5683-5688/udp"
     environment:
-      SPRING_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tb_edge?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tb-edge
       CLOUD_ROUTING_KEY: ${CLOUD_ROUTING_KEY}
       CLOUD_ROUTING_SECRET: ${CLOUD_ROUTING_SECRET}
       CLOUD_RPC_HOST: ${BASE_URL}
@@ -39,24 +36,24 @@ services:
       - tb-edge-data:/data
       - tb-edge-logs:/var/log/tb-edge
     ${EXTRA_HOSTS}
-  mysql:
+  postgres:
     restart: always
-    image: "mysql:${MYSQL_VERSION:-5.7.44}"
+    image: "postgres:15"
     ports:
-      - "3306"
+      - "5432"
     environment:
-      MYSQL_DATABASE: tb_edge
-      MYSQL_ROOT_PASSWORD: root
+      POSTGRES_DB: tb-edge
+      POSTGRES_PASSWORD: postgres
     volumes:
-      - tb-edge-mysql-data:/var/lib/mysql
+      - tb-edge-postgres-data:/var/lib/postgresql/data
 
 volumes:
   tb-edge-data:
     name: tb-edge-data
   tb-edge-logs:
     name: tb-edge-logs
-  tb-edge-mysql-data:
-    name: tb-edge-mysql-data
+  tb-edge-postgres-data:
+    name: tb-edge-postgres-data
 {:copy-code}
 ```
 
@@ -100,3 +97,4 @@ Once started, you will be able to open **ThingsBoard Edge UI** using the followi
 ###### NOTE: Edge HTTP bind port update 
 
 Use next **ThingsBoard Edge UI** link **http://localhost:18080** if you updated HTTP 8080 bind port to **18080**.
+

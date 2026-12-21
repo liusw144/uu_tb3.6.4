@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.thingsboard.server.dao.model.sql.EdgeEventEntity;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -32,11 +33,13 @@ import java.util.List;
 
 @Repository
 @Transactional
+@PostgresSqlDao
 public class EdgeEventInsertRepository {
 
     private static final String INSERT =
-            "INSERT IGNORE INTO edge_event (id, created_time, edge_id, edge_event_type, edge_event_uid, entity_id, edge_event_action, body, tenant_id, ts) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            "INSERT INTO edge_event (id, created_time, edge_id, edge_event_type, edge_event_uid, entity_id, edge_event_action, body, tenant_id, ts) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                    "ON CONFLICT DO NOTHING;";
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;

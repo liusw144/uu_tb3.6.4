@@ -47,6 +47,7 @@ import org.thingsboard.server.dao.sqlts.insert.latest.InsertLatestTsRepository;
 import org.thingsboard.server.dao.sqlts.latest.SearchTsKvLatestRepository;
 import org.thingsboard.server.dao.sqlts.latest.TsKvLatestRepository;
 import org.thingsboard.server.dao.timeseries.TimeseriesLatestDao;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 import org.thingsboard.server.dao.util.SqlTsLatestAnyDao;
 
 import javax.annotation.PostConstruct;
@@ -64,6 +65,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @SqlTsLatestAnyDao
+@PostgresSqlDao
 public class SqlTimeseriesLatestDao extends BaseAbstractSqlTimeseriesDao implements TimeseriesLatestDao {
 
     private static final String DESC_ORDER = "DESC";

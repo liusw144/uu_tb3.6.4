@@ -19,7 +19,6 @@ import com.fasterxml.jackson.databind.JavaType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.hibernate.annotations.Type;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.DashboardInfo;
 import org.thingsboard.server.common.data.ShortCustomerInfo;
@@ -46,7 +45,6 @@ public class DashboardInfoEntity extends BaseSqlEntity<DashboardInfo> {
             JacksonUtil.constructCollectionType(HashSet.class, ShortCustomerInfo.class);
 
     @Column(name = ModelConstants.DASHBOARD_TENANT_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.DASHBOARD_TITLE_PROPERTY)

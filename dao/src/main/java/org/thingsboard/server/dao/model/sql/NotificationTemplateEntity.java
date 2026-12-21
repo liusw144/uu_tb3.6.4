@@ -43,7 +43,6 @@ import java.util.UUID;
 public class NotificationTemplateEntity extends BaseSqlEntity<NotificationTemplate> {
 
     @Column(name = ModelConstants.TENANT_ID_PROPERTY, nullable = false)
-    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.NAME_PROPERTY, nullable = false)
@@ -58,7 +57,6 @@ public class NotificationTemplateEntity extends BaseSqlEntity<NotificationTempla
     private JsonNode configuration;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID externalId;
 
     public NotificationTemplateEntity() {}

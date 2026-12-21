@@ -94,6 +94,8 @@
         <jts.version>1.18.2</jts.version>
         <bouncycastle.version>1.69</bouncycastle.version>
         <winsw.version>2.0.1</winsw.version>
+        <postgresql.driver.version>42.7.3</postgresql.driver.version>
+        <mysql.driver.version>8.4.0</mysql.driver.version>
         <sonar.exclusions>org/thingsboard/server/gen/**/*,
             org/thingsboard/server/extensions/core/plugin/telemetry/gen/**/*
         </sonar.exclusions>
@@ -120,6 +122,7 @@
         <wire-schema.version>3.4.0</wire-schema.version>
         <twilio.version>8.17.0</twilio.version>
         <hibernate-validator.version>6.0.20.Final</hibernate-validator.version>
+        <hypersistence-utils.version>3.5.2</hypersistence-utils.version>
         <javax.el.version>3.0.0</javax.el.version>
         <javax.validation-api.version>2.0.1.Final</javax.validation-api.version>
         <antisamy.version>1.7.2</antisamy.version>
@@ -787,74 +790,74 @@
                         </lifecycleMappingMetadata>
                     </configuration>
                 </plugin>
-<!--                <plugin>-->
-<!--                    <groupId>com.mycila</groupId>-->
-<!--                    <artifactId>license-maven-plugin</artifactId>-->
-<!--                    <version>3.0</version>-->
-<!--                    <configuration>-->
-<!--                        <header>${main.dir}/license-header-template.txt</header>-->
-<!--                        <properties>-->
-<!--                            <owner>The Thingsboard Authors</owner>-->
-<!--                        </properties>-->
-<!--                        <excludes>-->
-<!--                            <exclude>**/.env</exclude>-->
-<!--                            <exclude>**/*.env</exclude>-->
-<!--                            <exclude>**/.eslintrc</exclude>-->
-<!--                            <exclude>**/.babelrc</exclude>-->
-<!--                            <exclude>**/.jshintrc</exclude>-->
-<!--                            <exclude>**/.gradle/**</exclude>-->
-<!--                            <exclude>**/nightwatch</exclude>-->
-<!--                            <exclude>**/README</exclude>-->
-<!--                            <exclude>**/LICENSE</exclude>-->
-<!--                            <exclude>**/banner.txt</exclude>-->
-<!--                            <exclude>node_modules/**</exclude>-->
-<!--                            <exclude>**/*.properties</exclude>-->
-<!--                            <exclude>src/test/resources/**</exclude>-->
-<!--                            <exclude>src/vendor/**</exclude>-->
-<!--                            <exclude>src/font/**</exclude>-->
-<!--                            <exclude>src/sh/**</exclude>-->
-<!--                            <exclude>packaging/*/scripts/control/**</exclude>-->
-<!--                            <exclude>packaging/*/scripts/windows/**</exclude>-->
-<!--                            <exclude>packaging/*/scripts/init/**</exclude>-->
-<!--                            <exclude>**/*.log</exclude>-->
-<!--                            <exclude>**/*.current</exclude>-->
-<!--                            <exclude>.instance_id</exclude>-->
-<!--                            <exclude>src/main/scripts/control/**</exclude>-->
-<!--                            <exclude>src/main/scripts/windows/**</exclude>-->
-<!--                            <exclude>src/main/resources/public/static/rulenode/**</exclude>-->
-<!--                            <exclude>**/*.proto.js</exclude>-->
-<!--                            <exclude>docker/haproxy/**</exclude>-->
-<!--                            <exclude>docker/tb-node/**</exclude>-->
-<!--                            <exclude>ui/**</exclude>-->
-<!--                            <exclude>**/.browserslistrc</exclude>-->
-<!--                            <exclude>**/yarn.lock</exclude>-->
-<!--                            <exclude>**/.yarnrc</exclude>-->
-<!--                            <exclude>**/.angular/**</exclude>-->
-<!--                            <exclude>**/*.raw</exclude>-->
-<!--                            <exclude>**/*.patch</exclude>-->
-<!--                            <exclude>**/apache/cassandra/io/**</exclude>-->
-<!--                            <exclude>.run/**</exclude>-->
-<!--                            <exclude>**/NetworkReceive.java</exclude>-->
-<!--                            <exclude>**/lwm2m-registry/**</exclude>-->
-<!--                        </excludes>-->
-<!--                        <mapping>-->
-<!--                            <proto>JAVADOC_STYLE</proto>-->
-<!--                            <cql>DOUBLEDASHES_STYLE</cql>-->
-<!--                            <scss>JAVADOC_STYLE</scss>-->
-<!--                            <jsx>SLASHSTAR_STYLE</jsx>-->
-<!--                            <tsx>SLASHSTAR_STYLE</tsx>-->
-<!--                            <conf>SCRIPT_STYLE</conf>-->
-<!--                            <gradle>JAVADOC_STYLE</gradle>-->
-<!--                        </mapping>-->
-<!--                    </configuration>-->
-<!--                    <executions>-->
-<!--                        <execution>-->
-<!--                            <goals>-->
-<!--                                <goal>check</goal>-->
-<!--                            </goals>-->
-<!--                        </execution>-->
-<!--                    </executions>-->
-<!--                </plugin>-->
+                <plugin>
+                    <groupId>com.mycila</groupId>
+                    <artifactId>license-maven-plugin</artifactId>
+                    <version>3.0</version>
+                    <configuration>
+                        <header>${main.dir}/license-header-template.txt</header>
+                        <properties>
+                            <owner>The Thingsboard Authors</owner>
+                        </properties>
+                        <excludes>
+                            <exclude>**/.env</exclude>
+                            <exclude>**/*.env</exclude>
+                            <exclude>**/.eslintrc</exclude>
+                            <exclude>**/.babelrc</exclude>
+                            <exclude>**/.jshintrc</exclude>
+                            <exclude>**/.gradle/**</exclude>
+                            <exclude>**/nightwatch</exclude>
+                            <exclude>**/README</exclude>
+                            <exclude>**/LICENSE</exclude>
+                            <exclude>**/banner.txt</exclude>
+                            <exclude>node_modules/**</exclude>
+                            <exclude>**/*.properties</exclude>
+                            <exclude>src/test/resources/**</exclude>
+                            <exclude>src/vendor/**</exclude>
+                            <exclude>src/font/**</exclude>
+                            <exclude>src/sh/**</exclude>
+                            <exclude>packaging/*/scripts/control/**</exclude>
+                            <exclude>packaging/*/scripts/windows/**</exclude>
+                            <exclude>packaging/*/scripts/init/**</exclude>
+                            <exclude>**/*.log</exclude>
+                            <exclude>**/*.current</exclude>
+                            <exclude>.instance_id</exclude>
+                            <exclude>src/main/scripts/control/**</exclude>
+                            <exclude>src/main/scripts/windows/**</exclude>
+                            <exclude>src/main/resources/public/static/rulenode/**</exclude>
+                            <exclude>**/*.proto.js</exclude>
+                            <exclude>docker/haproxy/**</exclude>
+                            <exclude>docker/tb-node/**</exclude>
+                            <exclude>ui/**</exclude>
+                            <exclude>**/.browserslistrc</exclude>
+                            <exclude>**/yarn.lock</exclude>
+                            <exclude>**/.yarnrc</exclude>
+                            <exclude>**/.angular/**</exclude>
+                            <exclude>**/*.raw</exclude>
+                            <exclude>**/*.patch</exclude>
+                            <exclude>**/apache/cassandra/io/**</exclude>
+                            <exclude>.run/**</exclude>
+                            <exclude>**/NetworkReceive.java</exclude>
+                            <exclude>**/lwm2m-registry/**</exclude>
+                        </excludes>
+                        <mapping>
+                            <proto>JAVADOC_STYLE</proto>
+                            <cql>DOUBLEDASHES_STYLE</cql>
+                            <scss>JAVADOC_STYLE</scss>
+                            <jsx>SLASHSTAR_STYLE</jsx>
+                            <tsx>SLASHSTAR_STYLE</tsx>
+                            <conf>SCRIPT_STYLE</conf>
+                            <gradle>JAVADOC_STYLE</gradle>
+                        </mapping>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
@@ -1163,9 +1166,14 @@
                 <version>${kafka.version}</version>
             </dependency>
             <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${postgresql.driver.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>com.mysql</groupId>
                 <artifactId>mysql-connector-j</artifactId>
-                <version>8.0.33</version>
+                <version>${mysql.driver.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springframework</groupId>
@@ -1764,6 +1772,12 @@
             </dependency>
             <dependency>
                 <groupId>org.testcontainers</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${testcontainers.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
                 <artifactId>mysql</artifactId>
                 <version>${testcontainers.version}</version>
                 <scope>test</scope>
@@ -1936,6 +1950,11 @@
                 <groupId>org.hibernate.validator</groupId>
                 <artifactId>hibernate-validator</artifactId>
                 <version>${hibernate-validator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.hypersistence</groupId>
+                <artifactId>hypersistence-utils-hibernate-55</artifactId>
+                <version>${hypersistence-utils.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.glassfish</groupId>

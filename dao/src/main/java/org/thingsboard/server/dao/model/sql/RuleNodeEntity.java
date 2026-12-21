@@ -41,7 +41,6 @@ import java.util.UUID;
 public class RuleNodeEntity extends BaseSqlEntity<RuleNode> {
 
     @Column(name = ModelConstants.RULE_NODE_CHAIN_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID ruleChainId;
 
     @Column(name = ModelConstants.RULE_NODE_TYPE_PROPERTY)
@@ -71,7 +70,6 @@ public class RuleNodeEntity extends BaseSqlEntity<RuleNode> {
     private String queueName;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID externalId;
 
     public RuleNodeEntity() {

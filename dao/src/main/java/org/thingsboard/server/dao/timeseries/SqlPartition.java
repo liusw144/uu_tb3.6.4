@@ -35,30 +35,6 @@ public class SqlPartition {
     }
 
     private String createStatement(String table, long start, long end, String partitionDate) {
-        // 暂时未判断 存在该分区的情况下 跳过添加的逻辑
-//       return "CREATE TABLE IF NOT EXISTS " + table + "_" + partitionDate + " PARTITION OF " + table + " FOR VALUES FROM (" + start + ") TO (" + end + ")";
-
-        //直接使用存储过程 脚本如下
-//        #分区建表的存储过程
-//        DELIMITER $
-//        CREATE PROCEDURE create_partition_if_not_exists(IN table_name VARCHAR(255), IN table_name_partition_date VARCHAR(255), IN partition_end VARCHAR(255)  )
-//        BEGIN
-//
-//        SET @IF_PRESENT=(SELECT COUNT(*) FROM (SELECT PARTITION_NAME FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_NAME = table_name ) a WHERE a.PARTITION_NAME=table_name_partition_date);
-//        IF (@IF_PRESENT='0') THEN
-//        ALTER TABLE table_name ADD PARTITION (PARTITION table_name_partition_date VALUES LESS THAN ('partition_end'));
-//        END IF;
-//        END $
-//        DELIMITER;
-//
-//
-//        #调用
-//        SET @table_name = 'notification';
-//        SET @table_name_partition_date = 'notification_1697068800000';
-//        SET @partition_end = '1697673600000';
-//        CALL create_partition_if_not_exists(@table_name,@table_name_partition_date, @partition_end);
-//        return "ALTER TABLE "+table + " ADD PARTITION ( PARTITION "+table + "_" + partitionDate +" VALUES LESS THAN ("+ end +"))";
-//        return "SET @table_name = "+table +";"+"SET @table_name_partition_date = "+table+"_"+partitionDate+";"+"SET @partition_end="+end+";"+"CALL create_partition_if_not_exists(@table_name,@table_name_partition_date, @partition_end);";
-        return "CALL create_partition_if_not_exists('"+table+"','"+table+"_"+partitionDate+"'," + end+");";
+        return "CREATE TABLE IF NOT EXISTS " + table + "_" + partitionDate + " PARTITION OF " + table + " FOR VALUES FROM (" + start + ") TO (" + end + ")";
     }
 }

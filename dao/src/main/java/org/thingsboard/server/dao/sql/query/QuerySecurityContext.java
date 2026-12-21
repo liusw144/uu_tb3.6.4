@@ -36,5 +36,4 @@ public class QuerySecurityContext {
     public QuerySecurityContext(TenantId tenantId, CustomerId customerId, EntityType entityType) {
         this(tenantId, customerId, entityType, false);
     }
-
 }

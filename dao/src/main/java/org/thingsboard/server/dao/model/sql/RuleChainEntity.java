@@ -45,7 +45,6 @@ import java.util.UUID;
 public class RuleChainEntity extends BaseSqlEntity<RuleChain> {
 
     @Column(name = ModelConstants.RULE_CHAIN_TENANT_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.RULE_CHAIN_NAME_PROPERTY)
@@ -56,7 +55,6 @@ public class RuleChainEntity extends BaseSqlEntity<RuleChain> {
     private RuleChainType type;
 
     @Column(name = ModelConstants.RULE_CHAIN_FIRST_RULE_NODE_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID firstRuleNodeId;
 
     @Column(name = ModelConstants.RULE_CHAIN_ROOT_PROPERTY)
@@ -74,7 +72,6 @@ public class RuleChainEntity extends BaseSqlEntity<RuleChain> {
     private JsonNode additionalInfo;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID externalId;
 
     public RuleChainEntity() {

@@ -26,6 +26,7 @@ import org.thingsboard.server.dao.DaoUtil;
 import org.thingsboard.server.dao.model.sql.UserSettingsEntity;
 import org.thingsboard.server.dao.sql.JpaAbstractDaoListeningExecutorService;
 import org.thingsboard.server.dao.user.UserSettingsDao;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 import org.thingsboard.server.dao.util.SqlDao;
 
 import java.util.List;
@@ -33,6 +34,7 @@ import java.util.List;
 @Slf4j
 @Component
 @SqlDao
+@PostgresSqlDao
 public class JpaUserSettingsDao extends JpaAbstractDaoListeningExecutorService implements UserSettingsDao {
 
     @Autowired
@@ -55,11 +57,7 @@ public class JpaUserSettingsDao extends JpaAbstractDaoListeningExecutorService i
 
     @Override
     public List<UserSettings> findByTypeAndPath(TenantId tenantId, UserSettingsType type, String... path) {
-        StringBuilder jsonPath = new StringBuilder("$");
-        for (String element : path) {
-            jsonPath.append(".\"").append(element.replace("\\", "\\\\").replace("\"", "\\\"")).append("\"");
-        }
-        return DaoUtil.convertDataList(userSettingsRepository.findByTypeAndPathExisting(type.name(), jsonPath.toString()));
+        return DaoUtil.convertDataList(userSettingsRepository.findByTypeAndPathExisting(type.name(), path));
     }
 
 }

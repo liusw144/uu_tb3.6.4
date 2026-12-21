@@ -36,6 +36,7 @@ import org.thingsboard.server.common.data.query.EntityDataSortOrder;
 import org.thingsboard.server.common.data.query.EntityKey;
 import org.thingsboard.server.common.data.query.EntityKeyType;
 import org.thingsboard.server.dao.model.ModelConstants;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -47,6 +48,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Repository
+@PostgresSqlDao
 @Slf4j
 public class DefaultAlarmQueryRepository implements AlarmQueryRepository {
 
@@ -178,17 +180,19 @@ public class DefaultAlarmQueryRepository implements AlarmQueryRepository {
                     wherePart.append(" a.originator_id in (:entity_ids)");
                 }
             } else {
-                joinPart.append(" inner join (");
+                joinPart.append(" inner join (select * from (VALUES");
                 int entityIdIdx = 0;
                 int lastEntityIdIdx = orderedEntityIds.size() - 1;
                 for (EntityId entityId : orderedEntityIds) {
-                    joinPart.append("select '").append(entityId.getId().toString()).append("' id, ").append(entityIdIdx).append(" priority");
+                    joinPart.append("(uuid('").append(entityId.getId().toString()).append("'), ").append(entityIdIdx).append(")");
                     if (entityIdIdx != lastEntityIdIdx) {
-                        joinPart.append(" union all ");
+                        joinPart.append(",");
+                    } else {
+                        joinPart.append(")");
                     }
                     entityIdIdx++;
                 }
-                joinPart.append(") e ");
+                joinPart.append(" as e(id, priority)) e ");
                 if (pageLink.isSearchPropagatedAlarms()) {
                     if (textSearchQuery.isEmpty()) {
                         joinPart.append("on ea.entity_id = e.id");
@@ -404,7 +408,7 @@ public class DefaultAlarmQueryRepository implements AlarmQueryRepository {
                     .map(mapping -> {
                                 String paramName = mapping + "_lowerSearchText";
                                 ctx.addStringParameter(paramName, lowerSearchText);
-                                return String.format("lower(cast(%s as char)) LIKE lower(concat('%%', :%s, '%%'))", mapping, paramName);
+                                return String.format("cast(%s as varchar) ILIKE concat('%%', :%s, '%%')", mapping, paramName);
                             }
                     ).collect(Collectors.toList());
             return String.format("%s", String.join(" or ", searchPredicates));

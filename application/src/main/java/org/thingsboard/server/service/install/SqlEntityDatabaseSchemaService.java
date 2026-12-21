@@ -18,14 +18,17 @@ package org.thingsboard.server.service.install;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 
 @Service
 @Profile("install")
+@PostgresSqlDao
 @Slf4j
 public class SqlEntityDatabaseSchemaService extends SqlAbstractDatabaseSchemaService
         implements EntityDatabaseSchemaService {
     public static final String SCHEMA_ENTITIES_SQL = "schema-entities.sql";
     public static final String SCHEMA_ENTITIES_IDX_SQL = "schema-entities-idx.sql";
+    public static final String SCHEMA_ENTITIES_IDX_PSQL_ADDON_SQL = "schema-entities-idx-psql-addon.sql";
     public static final String SCHEMA_VIEWS_AND_FUNCTIONS_SQL = "schema-views-and-functions.sql";
 
     public SqlEntityDatabaseSchemaService() {
@@ -33,10 +36,17 @@ public class SqlEntityDatabaseSchemaService extends SqlAbstractDatabaseSchemaSer
     }
 
     @Override
+    public void createDatabaseIndexes() throws Exception {
+        super.createDatabaseIndexes();
+        log.info("Installing SQL DataBase schema PostgreSQL specific indexes part: " + SCHEMA_ENTITIES_IDX_PSQL_ADDON_SQL);
+        executeQueryFromFile(SCHEMA_ENTITIES_IDX_PSQL_ADDON_SQL);
+    }
+
+    @Override
     public void createOrUpdateDeviceInfoView(boolean activityStateInTelemetry) {
         String sourceViewName = activityStateInTelemetry ? "device_info_active_ts_view" : "device_info_active_attribute_view";
-        executeQuery("DROP VIEW IF EXISTS device_info_view");
-        executeQuery("CREATE VIEW device_info_view AS SELECT * FROM " + sourceViewName);
+        executeQuery("DROP VIEW IF EXISTS device_info_view CASCADE;");
+        executeQuery("CREATE OR REPLACE VIEW device_info_view AS SELECT * FROM " + sourceViewName + ";");
     }
 
     @Override

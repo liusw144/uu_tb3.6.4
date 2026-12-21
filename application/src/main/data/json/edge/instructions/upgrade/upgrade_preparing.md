@@ -15,7 +15,7 @@ Make a backup of the database before upgrading. **Make sure you have enough spac
 Check database size:
 
 ```bash
-mysql -u root -p -N -e "SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) FROM information_schema.tables WHERE table_schema='tb_edge';"
+sudo -u postgres psql -c "SELECT pg_size_pretty( pg_database_size('tb_edge') );"
 {:copy-code}
 ```
 
@@ -29,7 +29,7 @@ df -h /
 If there is enough free space - make a backup:
 
 ```bash
-mysqldump -u root -p --single-transaction --routines --triggers tb_edge > tb_edge.sql.bak
+sudo -Hiu postgres pg_dump tb_edge > tb_edge.sql.bak
 {:copy-code}
 ```
 

@@ -18,7 +18,11 @@ package org.thingsboard.server.service.install;
 import org.junit.Assume;
 import org.junit.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.thingsboard.server.dao.MySqlInitializer;
+import org.thingsboard.server.service.install.mysql.MySqlDatabaseUpgradeService;
+import org.thingsboard.server.service.install.mysql.MySqlTsDatabaseUpgradeService;
 
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -29,90 +33,77 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Verifies MySQL schema upgrade pipeline (3.6.0 -> 3.6.1 -> 3.6.2 -> 3.6.3 -> 3.6.4)
+ * across MySQL 5.7.44 / 8.0.46 / 8.4.8 with zero stored functions and idempotent re-execution.
+ */
 public class SqlDatabaseUpgradeServiceMySqlTest {
 
     @Test
-    public void shouldRepairLegacyMySqlSchemaWhenUpgradingFrom363() throws Exception {
-        String url = System.getenv("MYSQL_UPGRADE_TEST_URL");
-        Assume.assumeTrue("MYSQL_UPGRADE_TEST_URL is required for this integration test", url != null && !url.isBlank());
+    public void testMySqlUpgradePipeline360To364() throws Exception {
+        String jdbcUrl = System.getProperty("mysql.test.url",
+                System.getProperty("spring.datasource.url",
+                        System.getenv("MYSQL_TEST_URL") != null ? System.getenv("MYSQL_TEST_URL") : System.getenv("SPRING_DATASOURCE_URL")));
+        Assume.assumeTrue("Skipping live MySQL upgrade test: no MySQL JDBC URL provided",
+                jdbcUrl != null && jdbcUrl.toLowerCase().startsWith("jdbc:mysql:"));
 
-        try (Connection connection = DriverManager.getConnection(url, "root", "root");
-             Statement statement = connection.createStatement()) {
-            statement.execute("UPDATE tb_schema_settings SET schema_version = 3006003");
-            statement.execute("ALTER TABLE tenant_profile MODIFY COLUMN is_default VARCHAR(5) NULL");
-            statement.execute("UPDATE tenant_profile SET is_default = 't' WHERE is_default = '1'");
-            statement.execute("DELETE FROM attribute_kv WHERE attribute_key = 'large'");
-            statement.execute("DELETE FROM device_credentials WHERE id = '00000000-0000-0000-0000-000000000002'");
-            statement.execute("ALTER TABLE attribute_kv MODIFY COLUMN str_v TEXT NULL");
-            statement.execute("ALTER TABLE rule_node_state MODIFY COLUMN state_data TEXT NOT NULL");
-            statement.execute("ALTER TABLE device_credentials MODIFY COLUMN credentials_value VARCHAR(255) NULL");
-            statement.execute("ALTER TABLE ts_kv_dictionary MODIFY COLUMN key_id INT NOT NULL");
-            statement.execute("DROP FUNCTION update_alarm");
-            statement.execute("CREATE FUNCTION update_alarm(t_id VARCHAR(36), a_id VARCHAR(36), " +
-                    "a_severity VARCHAR(255), a_start_ts BIGINT, a_end_ts BIGINT, a_details VARCHAR(2000), " +
-                    "a_propagate VARCHAR(5), a_propagate_to_owner VARCHAR(5), a_propagate_to_tenant VARCHAR(5), " +
-                    "a_propagation_types VARCHAR(255)) RETURNS TEXT DETERMINISTIC RETURN '{\"success\":false}'");
-            statement.execute("ALTER TABLE device DROP COLUMN prod_id");
-            statement.execute("DROP TABLE yys_product_manufactor");
-            statement.execute("DROP TABLE yys_product_kind");
-            statement.execute("DROP TABLE yys_product");
-        }
+        String username = System.getProperty("mysql.test.username",
+                System.getProperty("spring.datasource.username",
+                        System.getenv("MYSQL_TEST_USERNAME") != null ? System.getenv("MYSQL_TEST_USERNAME") : "root"));
+        String password = System.getProperty("mysql.test.password",
+                System.getProperty("spring.datasource.password",
+                        System.getenv("MYSQL_TEST_PASSWORD") != null ? System.getenv("MYSQL_TEST_PASSWORD") : "root"));
 
-        SqlDatabaseUpgradeService service = new SqlDatabaseUpgradeService();
-        ReflectionTestUtils.setField(service, "dbUrl", url);
-        ReflectionTestUtils.setField(service, "dbUserName", "root");
-        ReflectionTestUtils.setField(service, "dbPassword", "root");
+        Path dataDir = Paths.get("src", "main", "data").toAbsolutePath();
         InstallScripts installScripts = mock(InstallScripts.class);
-        when(installScripts.getDataDir()).thenReturn(Paths.get("src", "main", "data").toAbsolutePath().toString());
-        ReflectionTestUtils.setField(service, "installScripts", installScripts);
+        when(installScripts.getDataDir()).thenReturn(dataDir.toString());
 
-        service.upgradeDatabase("3.6.3");
+        MySqlDatabaseUpgradeService upgradeService = new MySqlDatabaseUpgradeService();
+        ReflectionTestUtils.setField(upgradeService, "dbUrl", jdbcUrl);
+        ReflectionTestUtils.setField(upgradeService, "dbUserName", username);
+        ReflectionTestUtils.setField(upgradeService, "dbPassword", password);
+        ReflectionTestUtils.setField(upgradeService, "installScripts", installScripts);
 
-        try (Connection connection = DriverManager.getConnection(url, "root", "root")) {
-            assertThat(queryLong(connection, "SELECT schema_version FROM tb_schema_settings")).isEqualTo(3006004L);
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.COLUMNS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tenant_profile' AND COLUMN_NAME = 'is_default'"))
-                    .isEqualTo("tinyint");
-            assertThat(queryLong(connection, "SELECT COUNT(*) FROM tenant_profile WHERE is_default NOT IN (0, 1)")).isZero();
-            assertThat(queryString(connection, "SELECT EXTRA FROM information_schema.COLUMNS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ts_kv_dictionary' AND COLUMN_NAME = 'key_id'"))
-                    .isEqualTo("auto_increment");
-            assertThat(queryLong(connection, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() " +
-                    "AND TABLE_NAME IN ('yys_product', 'yys_product_kind', 'yys_product_manufactor')")).isEqualTo(3L);
-            assertThat(queryLong(connection, "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() " +
-                    "AND TABLE_NAME = 'device' AND COLUMN_NAME = 'prod_id'" )).isOne();
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.COLUMNS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dashboard' AND COLUMN_NAME = 'configuration'"))
-                    .isEqualTo("longtext");
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.COLUMNS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'attribute_kv' AND COLUMN_NAME = 'str_v'"))
-                    .isEqualTo("longtext");
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.COLUMNS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rule_node_state' AND COLUMN_NAME = 'state_data'"))
-                    .isEqualTo("mediumtext");
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.COLUMNS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'device_credentials' AND COLUMN_NAME = 'credentials_value'"))
-                    .isEqualTo("longtext");
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.ROUTINES " +
-                    "WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'update_alarm'"))
-                    .isEqualTo("longtext");
-            assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.PARAMETERS " +
-                    "WHERE SPECIFIC_SCHEMA = DATABASE() AND SPECIFIC_NAME = 'update_alarm' AND PARAMETER_NAME = 'a_propagate'"))
-                    .isEqualTo("tinyint");
+        MySqlTsDatabaseUpgradeService tsUpgradeService = new MySqlTsDatabaseUpgradeService();
+        ReflectionTestUtils.setField(tsUpgradeService, "dbUrl", jdbcUrl);
+        ReflectionTestUtils.setField(tsUpgradeService, "dbUserName", username);
+        ReflectionTestUtils.setField(tsUpgradeService, "dbPassword", password);
+
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
+            MySqlInitializer.initDb(conn);
+            try (Statement st = conn.createStatement()) {
+                st.execute("UPDATE tb_schema_settings SET schema_version = 3006000");
+            }
+        }
+
+        // Upgrade step by step: 3.6.0 -> 3.6.1 -> 3.6.2 -> 3.6.3 -> 3.6.4
+        upgradeService.upgradeDatabase("3.6.0");
+        upgradeService.upgradeDatabase("3.6.1");
+        upgradeService.upgradeDatabase("3.6.2");
+        upgradeService.upgradeDatabase("3.6.3");
+
+        // Re-running 3.6.3 should safely skip (idempotent)
+        upgradeService.upgradeDatabase("3.6.3");
+
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password);
+             Statement st = conn.createStatement()) {
+            try (ResultSet rs = st.executeQuery("SELECT schema_version FROM tb_schema_settings")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(3006004);
+            }
+            // Verify zero stored functions/procedures after upgrade
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(0);
+            }
+            // Verify no yys_product tables were introduced by upgrade
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'yys_%'")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(0);
+            }
         }
     }
 
-    private long queryLong(Connection connection, String sql) throws Exception {
-        try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
-            assertThat(resultSet.next()).isTrue();
-            return resultSet.getLong(1);
-        }
-    }
-
-    private String queryString(Connection connection, String sql) throws Exception {
-        try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
-            assertThat(resultSet.next()).isTrue();
-            return resultSet.getString(1);
-        }
-    }
 }

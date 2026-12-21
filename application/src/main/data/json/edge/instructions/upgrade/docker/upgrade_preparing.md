@@ -25,7 +25,7 @@ To migrate from Docker bind mounts to Docker volumes, please execute the followi
 ```bash
 docker run --rm -v tb-edge-data:/volume -v ~/.mytb-edge-data:/backup busybox sh -c "cp -a /backup/. /volume"
 docker run --rm -v tb-edge-logs:/volume -v ~/.mytb-edge-logs:/backup busybox sh -c "cp -a /backup/. /volume"
-docker run --rm -v tb-edge-mysql-data:/volume -v ~/.mytb-edge-data/db:/backup busybox sh -c "cp -a /backup/. /volume"
+docker run --rm -v tb-edge-postgres-data:/volume -v ~/.mytb-edge-data/db:/backup busybox sh -c "cp -a /backup/. /volume"
 {:copy-code}
 ```
 
@@ -60,17 +60,17 @@ And replace it with:
 ...
 ```
 
-Apply a similar update for the MySQL service. Find the section:
+Apply a similar update for the PostgreSQL service. Find the section:
 ```text
     volumes:
-      - ~/.mytb-edge-data/db:/var/lib/mysql
+      - ~/.mytb-edge-data/db:/var/lib/postgresql/data
 ...
 ```
 
 And replace it with:
 ```text
     volumes:
-      - tb-edge-mysql-data:/var/lib/mysql
+      - tb-edge-postgres-data:/var/lib/postgresql/data
 ...
 ```
 
@@ -82,14 +82,14 @@ volumes:
     name: tb-edge-data
   tb-edge-logs:
     name: tb-edge-logs
-  tb-edge-mysql-data:
-    name: tb-edge-mysql-data
+  tb-edge-postgres-data:
+    name: tb-edge-postgres-data
 ```
 
 ##### Backup Database
 Make a copy of the database volume before upgrading:
 
 ```bash
-docker run --rm -v tb-edge-mysql-data:/source -v tb-edge-mysql-data-backup:/backup busybox sh -c "cp -a /source/. /backup"
+docker run --rm -v tb-edge-postgres-data:/source -v tb-edge-postgres-data-backup:/backup busybox sh -c "cp -a /source/. /backup"
 {:copy-code}
 ```

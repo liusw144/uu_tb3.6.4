@@ -1,5 +1,45 @@
-DROP VIEW IF EXISTS alarm_info
--- STATEMENT --
+--
+-- Copyright © 2016-2024 The Thingsboard Authors
+--
+-- Licensed under the Apache License, Version 2.0 (the "License");
+-- you may not use this file except in compliance with the License.
+-- You may obtain a copy of the License at
+--
+--     http://www.apache.org/licenses/LICENSE-2.0
+--
+-- Unless required by applicable law or agreed to in writing, software
+-- distributed under the License is distributed on an "AS IS" BASIS,
+-- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-- See the License for the specific language governing permissions and
+-- limitations under the License.
+--
+
+DROP VIEW IF EXISTS device_info_active_attribute_view CASCADE;
+CREATE OR REPLACE VIEW device_info_active_attribute_view AS
+SELECT d.*
+       , c.title as customer_title
+       , COALESCE((c.additional_info::json->>'isPublic')::bool, FALSE) as customer_is_public
+       , d.type as device_profile_name
+       , COALESCE(da.bool_v, FALSE) as active
+FROM device d
+         LEFT JOIN customer c ON c.id = d.customer_id
+         LEFT JOIN attribute_kv da ON da.entity_type = 'DEVICE' AND da.entity_id = d.id AND da.attribute_type = 'SERVER_SCOPE' AND da.attribute_key = 'active';
+
+DROP VIEW IF EXISTS device_info_active_ts_view CASCADE;
+CREATE OR REPLACE VIEW device_info_active_ts_view AS
+SELECT d.*
+       , c.title as customer_title
+       , COALESCE((c.additional_info::json->>'isPublic')::bool, FALSE) as customer_is_public
+       , d.type as device_profile_name
+       , COALESCE(dt.bool_v, FALSE) as active
+FROM device d
+         LEFT JOIN customer c ON c.id = d.customer_id
+         LEFT JOIN ts_kv_latest dt ON dt.entity_id = d.id and dt.key = (select key_id from ts_kv_dictionary where key = 'active');
+
+DROP VIEW IF EXISTS device_info_view CASCADE;
+CREATE OR REPLACE VIEW device_info_view AS SELECT * FROM device_info_active_attribute_view;
+
+DROP VIEW IF EXISTS alarm_info CASCADE;
 CREATE VIEW alarm_info AS
 SELECT a.*,
 (CASE WHEN a.acknowledged AND a.cleared THEN 'CLEARED_ACK'
@@ -32,168 +72,31 @@ u.first_name as assignee_first_name, u.last_name as assignee_last_name, u.email 
 FROM alarm a
 LEFT JOIN tb_user u ON u.id = a.assignee_id;
 
-
--- STATEMENT --
-DROP VIEW IF EXISTS device_info_active_attribute_view
--- STATEMENT --
-CREATE VIEW device_info_active_attribute_view AS
-SELECT d.*
-       , c.title as customer_title
-       , ( case 
-             JSON_UNQUOTE(JSON_EXTRACT(c.additional_info, '$.isPublic')) when 'true' then 1 when '1' then 1 else 0 end) as customer_is_public
-       , d.type as device_profile_name
-       , COALESCE(da.bool_v, '0') as active
-FROM device d
-         LEFT JOIN customer c ON c.id = d.customer_id
-         LEFT JOIN attribute_kv da ON da.entity_type = 'DEVICE' AND da.entity_id = d.id AND da.attribute_type = 'SERVER_SCOPE' AND da.attribute_key = 'active';
-
--- STATEMENT --
-DROP VIEW IF EXISTS device_info_active_ts_view
--- STATEMENT --
-CREATE VIEW device_info_active_ts_view AS
-SELECT d.*
-       , c.title as customer_title
-       , ( case 
-             JSON_UNQUOTE(JSON_EXTRACT(c.additional_info, '$.isPublic')) when 'true' then 1 when '1' then 1 else 0 end) as customer_is_public
-       , d.type as device_profile_name
-       , COALESCE(dt.bool_v, '0') as active
-FROM device d
-         LEFT JOIN customer c ON c.id = d.customer_id
-         LEFT JOIN ts_kv_latest dt ON dt.entity_id = d.id and dt.key = (select key_id from ts_kv_dictionary where `key` = 'active');
-
--- STATEMENT --
-DROP VIEW IF EXISTS device_info_view
--- STATEMENT --
-CREATE VIEW device_info_view AS SELECT * FROM device_info_active_attribute_view;
-
-/*-------------------------------------------
-----------函数及存储过程------------------------
-------------------------------------------- */
--- STATEMENT --
-DROP FUNCTION IF EXISTS acknowledge_alarm
--- STATEMENT --
-CREATE FUNCTION `acknowledge_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
+CREATE OR REPLACE FUNCTION create_or_update_active_alarm(
+                                        t_id uuid, c_id uuid, a_id uuid, a_created_ts bigint,
+                                        a_o_id uuid, a_o_type integer, a_type varchar,
+                                        a_severity varchar, a_start_ts bigint, a_end_ts bigint,
+                                        a_details varchar,
+                                        a_propagate boolean, a_propagate_to_owner boolean,
+                                        a_propagate_to_tenant boolean, a_propagation_types varchar,
+                                        a_creation_enabled boolean)
+    RETURNS varchar
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    null_id constant uuid = '13814000-1dd2-11b2-8080-808080808080'::uuid;
+    existing  alarm;
+    result    alarm_info;
+    row_count integer;
 BEGIN
-    DECLARE  acknowledged1 VARCHAR(5);
-    declare modified varchar(5) default 'false';
-    declare i int default 0;
-    declare result LONGTEXT;
-    declare old LONGTEXT;
-    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
-    select count(*) as c into i from alarm_tmp;
-    IF i<=0  THEN
-                drop TEMPORARY TABLE alarm_tmp;
-        RETURN '{\"success\":false}';
-    END IF;
-        select acknowledged into acknowledged1 from alarm_tmp limit 0,1;
-    IF acknowledged1 !='1' THEN
-        set modified = 'true';
-                UPDATE alarm a SET acknowledged = '1', ack_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
-    END IF;
-        select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared) as a into old from alarm_tmp where id = a_id AND tenant_id = t_id;
-
-        select CONCAT('{\"success\":true,\"modified\":',modified,',\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),',\"old\":',old,'}') as a into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-        drop TEMPORARY TABLE alarm_tmp;
-    RETURN result;
-        
-END;
-
-
--- STATEMENT --
-DROP FUNCTION IF EXISTS assign_alarm
--- STATEMENT --
-CREATE FUNCTION `assign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`u_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
-BEGIN
-    DECLARE  assigneeId VARCHAR(36);
-    declare modified varchar(5) default 'false';
-    declare i int default 0;
-    declare result LONGTEXT;
-    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
-    select count(*) as c into i from alarm_tmp;
-    IF i<=0  THEN
-                drop TEMPORARY TABLE alarm_tmp;
-        RETURN '{\"success\":false}';
-    END IF;
-        select assignee_id into assigneeId from alarm_tmp limit 0,1;
-    IF assigneeId IS NULL or assigneeId != u_id THEN
-        set modified = 'true';
-        UPDATE alarm a SET assignee_id = u_id, assign_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
-    END IF;
-        select  CONCAT('{\"success\":true,\"modified\":',modified,',\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),'}') as a into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-        drop TEMPORARY TABLE alarm_tmp;
-    RETURN result;
-        
-END;
-
--- STATEMENT --
-DROP FUNCTION IF EXISTS clear_alarm
--- STATEMENT --
-CREATE  FUNCTION `clear_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint,`a_details` LONGTEXT) RETURNS LONGTEXT CHARSET utf8mb4
-BEGIN
-    DECLARE  assigneeId VARCHAR(36);
-    declare isCleared varchar(5) default 'false';
-    declare i int default 0;
-    declare result LONGTEXT;
-    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
-    select count(*) as c into i from alarm_tmp;
-    IF i<=0  THEN
-                drop TEMPORARY TABLE alarm_tmp;
-        RETURN '{\"success\":false}';
-    END IF;
-        select cleared into isCleared from alarm_tmp limit 0,1;
-    IF isCleared !='1' THEN
-        set isCleared = 'true';
-                IF a_details IS NULL THEN
-            UPDATE alarm a SET cleared = '1', clear_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
-        ELSE
-            UPDATE alarm a SET cleared = '1', clear_ts = a_ts, additional_info = a_details WHERE a.id = a_id AND a.tenant_id = t_id;
+    SELECT * INTO existing FROM alarm a WHERE a.originator_id = a_o_id AND a.type = a_type AND a.cleared = false ORDER BY a.start_ts DESC FOR UPDATE;
+    IF existing.id IS NULL THEN
+        IF a_creation_enabled = FALSE THEN
+            RETURN json_build_object('success', false)::text;
         END IF;
-    END IF;
-        select  CONCAT('{\"success\":true,\"cleared\":',isCleared,',\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),'}') as a into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-        drop TEMPORARY TABLE alarm_tmp;
-    RETURN result;
-        
-END;
-
--- STATEMENT --
-DROP FUNCTION IF EXISTS create_or_update_active_alarm
--- STATEMENT --
-CREATE FUNCTION `create_or_update_active_alarm`(`t_id` varchar(36), `c_id` varchar(36), `a_id` varchar(36), `a_created_ts` bigint, `a_o_id` varchar(36), `a_o_type` int, `a_type` varchar(255), `a_severity` varchar(255), `a_start_ts` bigint, `a_end_ts` bigint, `a_details` LONGTEXT, `a_propagate` TINYINT(1), `a_propagate_to_owner` TINYINT(1), `a_propagate_to_tenant` TINYINT(1), `a_propagation_types` LONGTEXT, `a_creation_enabled` TINYINT(1)) RETURNS LONGTEXT CHARSET utf8mb4
-BEGIN
-        declare nullId varchar(36) default '13814000-1dd2-11b2-8080-808080808080';
-    DECLARE  oldId VARCHAR(36);
-        declare modified varchar(5) default 'false';
-        declare i int default 0;
-        declare old LONGTEXT;
-        declare result LONGTEXT;
-    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.tenant_id = t_id AND a.originator_id = a_o_id AND a.type = a_type AND a.cleared = 0 ORDER BY a.start_ts DESC FOR UPDATE;
-        select count(*) as c into i from alarm_tmp;
-    IF i<=0 THEN
-        IF a_creation_enabled = 0 THEN
-            drop TEMPORARY TABLE alarm_tmp;
-                        RETURN '{\"success\":false}';
-        END IF;
-        IF c_id = nullId THEN
-            set c_id = NULL;
+        IF c_id = null_id THEN
+            c_id = NULL;
         end if;
         INSERT INTO alarm
             (tenant_id, customer_id, id, created_time,
@@ -210,19 +113,11 @@ BEGIN
              a_severity, a_start_ts, a_end_ts,
              a_details,
              a_propagate, a_propagate_to_owner, a_propagate_to_tenant, a_propagation_types,
-             '0', 0, '0', 0, NULL, 0);
-                select count(*) as c into i from alarm_types where tenant_id=t_id and type=a_type;
-                if i=0 then
-                    INSERT INTO alarm_types (tenant_id, type) VALUES (t_id, a_type);
-                end if;
-                select CONCAT('{\"success\":true,\"created\":true,\"modified\":true,\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),'}') as a into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-
+             false, 0, false, 0, NULL, 0);
+        INSERT INTO alarm_types (tenant_id, type) VALUES (t_id, a_type) ON CONFLICT (tenant_id, type) DO NOTHING;
+        SELECT * INTO result FROM alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
+        RETURN json_build_object('success', true, 'created', true, 'modified', true, 'alarm', row_to_json(result))::text;
     ELSE
-                select id into oldId from alarm_tmp limit 0,1;
         UPDATE alarm a
         SET severity                 = a_severity,
             start_ts                 = a_start_ts,
@@ -232,85 +127,41 @@ BEGIN
             propagate_to_owner       = a_propagate_to_owner,
             propagate_to_tenant      = a_propagate_to_tenant,
             propagate_relation_types = a_propagation_types
-        WHERE a.id = oldId
+        WHERE a.id = existing.id
           AND a.tenant_id = t_id
-          AND (NOT (severity <=> a_severity) OR NOT (start_ts <=> a_start_ts) OR NOT (end_ts <=> a_end_ts)
-               OR NOT (additional_info <=> a_details) OR NOT (propagate <=> a_propagate)
-               OR NOT (propagate_to_owner <=> a_propagate_to_owner)
-               OR NOT (propagate_to_tenant <=> a_propagate_to_tenant)
-               OR NOT (propagate_relation_types <=> a_propagation_types));
-        select row_count() into i;
-        IF i > 0 THEN
-                        select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared) as a into old from alarm_tmp where id = oldId AND tenant_id = t_id;
-                        select CONCAT('{\"success\":true,\"modified\":true,\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),',\"old\":',old,'}') as a into result from alarm_info a WHERE a.id = oldId AND a.tenant_id = t_id;
+          AND (severity != a_severity OR start_ts != a_start_ts OR end_ts != a_end_ts OR additional_info != a_details
+            OR propagate != a_propagate OR propagate_to_owner != a_propagate_to_owner OR
+               propagate_to_tenant != a_propagate_to_tenant OR propagate_relation_types != a_propagation_types);
+        GET DIAGNOSTICS row_count = ROW_COUNT;
+        SELECT * INTO result FROM alarm_info a WHERE a.id = existing.id AND a.tenant_id = t_id;
+        IF row_count > 0 THEN
+            RETURN json_build_object('success', true, 'modified', true, 'alarm', row_to_json(result), 'old', row_to_json(existing))::text;
         ELSE
-                    select CONCAT('{\"success\":true,\"modified\":false,\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),'}') as a into result from alarm_info a WHERE a.id = oldId AND a.tenant_id = t_id;
+            RETURN json_build_object('success', true, 'modified', false, 'alarm', row_to_json(result))::text;
         END IF;
     END IF;
-    drop TEMPORARY TABLE alarm_tmp;
-    RETURN result;
-END;
+END
+$$;
 
--- STATEMENT --
-DROP FUNCTION IF EXISTS unassign_alarm
--- STATEMENT --
-CREATE  FUNCTION `unassign_alarm`(`t_id` varchar(36),`a_id` varchar(36),`a_ts` bigint) RETURNS LONGTEXT CHARSET utf8mb4
+DROP FUNCTION IF EXISTS update_alarm;
+CREATE OR REPLACE FUNCTION update_alarm(t_id uuid, a_id uuid, a_severity varchar, a_start_ts bigint, a_end_ts bigint,
+                                        a_details varchar,
+                                        a_propagate boolean, a_propagate_to_owner boolean,
+                                        a_propagate_to_tenant boolean, a_propagation_types varchar)
+    RETURNS varchar
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    existing  alarm;
+    result    alarm_info;
+    row_count integer;
 BEGIN
-    DECLARE  assigneeId VARCHAR(36);
-    declare modified varchar(5) default 'false';
-    declare i int default 0;
-    declare result LONGTEXT;
-    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp select * from alarm a WHERE a.id = a_id AND a.tenant_id = t_id;
-    select count(*) as c into i from alarm_tmp;
-    IF i<=0  THEN
-                drop TEMPORARY TABLE alarm_tmp;
-        RETURN '{\"success\":false}';
+    SELECT * INTO existing FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id FOR UPDATE;
+    IF existing IS NULL THEN
+        RETURN json_build_object('success', false)::text;
     END IF;
-        select assignee_id into assigneeId from alarm_tmp limit 0,1;
-    IF assigneeId IS NOT NULL THEN
-        set modified = 'true';
-        UPDATE alarm a SET assignee_id = NULL, assign_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
-    END IF;
-        select  CONCAT('{\"success\":true,\"modified\":',modified,',\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),'}') as a into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-        drop TEMPORARY TABLE alarm_tmp;
-    RETURN result;
-        
-END;
-
--- STATEMENT --
-DROP FUNCTION IF EXISTS update_alarm
--- STATEMENT --
-CREATE  FUNCTION `update_alarm`(`t_id` varchar(36), `a_id` varchar(36), `a_severity` varchar(255), `a_start_ts` bigint,`a_end_ts` bigint, `a_details` LONGTEXT, `a_propagate` TINYINT(1), `a_propagate_to_owner` TINYINT(1), `a_propagate_to_tenant` TINYINT(1), `a_propagation_types` LONGTEXT) RETURNS LONGTEXT CHARSET utf8mb4
-BEGIN
-    DECLARE  oldId VARCHAR(36);
-        declare modified varchar(5) default 'false';
-        declare i int default 0;
-        declare old LONGTEXT;
-        declare result LONGTEXT;
-    CREATE TEMPORARY TABLE alarm_tmp LIKE alarm;
-    INSERT INTO alarm_tmp SELECT * FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id  FOR UPDATE;
-        select count(*) as c into i from alarm_tmp;
-    IF i<=0 THEN
-                drop TEMPORARY TABLE alarm_tmp;
-                RETURN '{\"success\":false}';
-        end if;
-        UPDATE alarm a
+    UPDATE alarm a
     SET severity                 = a_severity,
         start_ts                 = a_start_ts,
         end_ts                   = a_end_ts,
@@ -321,36 +172,122 @@ BEGIN
         propagate_relation_types = a_propagation_types
     WHERE a.id = a_id
       AND a.tenant_id = t_id
-      AND (NOT (severity <=> a_severity) OR NOT (start_ts <=> a_start_ts) OR NOT (end_ts <=> a_end_ts)
-           OR NOT (additional_info <=> a_details) OR NOT (propagate <=> a_propagate)
-           OR NOT (propagate_to_owner <=> a_propagate_to_owner)
-           OR NOT (propagate_to_tenant <=> a_propagate_to_tenant)
-           OR NOT (propagate_relation_types <=> a_propagation_types));
-            select row_count() into i;
-            IF i > 0 THEN
-                select JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-    'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-    'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-    'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared) as a into old from alarm_tmp where id = a_id AND tenant_id = t_id;
-    
-                select CONCAT('{\"success\":true,\"modified\":true,\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-    'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-    'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-    'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-    'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),',\"old\":',old,'}') as r into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-            ELSE
-                select CONCAT('{\"success\":true,\"modified\":false,\"alarm\":',JSON_OBJECT('id',id,'created_time',created_time,'ack_ts',ack_ts,'clear_ts',clear_ts,'additional_info',additional_info,'end_ts',end_ts,
-'originator_id',originator_id,'originator_type',originator_type,'propagate',propagate,'severity',severity,'start_ts',start_ts,'assign_ts',assign_ts,
-'assignee_id',assignee_id,'tenant_id',tenant_id,'customer_id',customer_id,'propagate_relation_types',propagate_relation_types,'type',type,
-'propagate_to_owner',propagate_to_owner,'propagate_to_tenant',propagate_to_tenant,'acknowledged',acknowledged,'cleared',cleared,'status',status,'originator_name',originator_name,
-'assignee_first_name',assignee_first_name,'assignee_last_name',assignee_last_name,'assignee_email',assignee_email),'}') as r into result from alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
-            END IF;
-    drop TEMPORARY TABLE alarm_tmp;
-    RETURN result;
-END;
--- STATEMENT --
-DROP VIEW IF EXISTS widget_type_info_view
--- STATEMENT --
-CREATE VIEW widget_type_info_view AS
-SELECT t.*, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(t.descriptor, '$.type')), '') AS widget_type
-FROM widget_type t
+      AND (severity != a_severity OR start_ts != a_start_ts OR end_ts != a_end_ts OR additional_info != a_details
+        OR propagate != a_propagate OR propagate_to_owner != a_propagate_to_owner OR
+           propagate_to_tenant != a_propagate_to_tenant OR propagate_relation_types != a_propagation_types);
+    GET DIAGNOSTICS row_count = ROW_COUNT;
+    SELECT * INTO result FROM alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
+    IF row_count > 0 THEN
+        RETURN json_build_object('success', true, 'modified', row_count > 0, 'alarm', row_to_json(result), 'old', row_to_json(existing))::text;
+    ELSE
+        RETURN json_build_object('success', true, 'modified', row_count > 0, 'alarm', row_to_json(result))::text;
+    END IF;
+END
+$$;
+
+DROP FUNCTION IF EXISTS acknowledge_alarm;
+CREATE OR REPLACE FUNCTION acknowledge_alarm(t_id uuid, a_id uuid, a_ts bigint)
+    RETURNS varchar
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    existing alarm;
+    result   alarm_info;
+    modified boolean = FALSE;
+BEGIN
+    SELECT * INTO existing FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id FOR UPDATE;
+    IF existing IS NULL THEN
+        RETURN json_build_object('success', false)::text;
+    END IF;
+
+    IF NOT (existing.acknowledged) THEN
+        modified = TRUE;
+        UPDATE alarm a SET acknowledged = true, ack_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
+    END IF;
+    SELECT * INTO result FROM alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
+    RETURN json_build_object('success', true, 'modified', modified, 'alarm', row_to_json(result), 'old', row_to_json(existing))::text;
+END
+$$;
+
+DROP FUNCTION IF EXISTS clear_alarm;
+CREATE OR REPLACE FUNCTION clear_alarm(t_id uuid, a_id uuid, a_ts bigint, a_details varchar)
+    RETURNS varchar
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    existing alarm;
+    result   alarm_info;
+    cleared boolean = FALSE;
+BEGIN
+    SELECT * INTO existing FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id FOR UPDATE;
+    IF existing IS NULL THEN
+        RETURN json_build_object('success', false)::text;
+    END IF;
+    IF NOT(existing.cleared) THEN
+        cleared = TRUE;
+        IF a_details IS NULL THEN
+            UPDATE alarm a SET cleared = true, clear_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
+        ELSE
+            UPDATE alarm a SET cleared = true, clear_ts = a_ts, additional_info = a_details WHERE a.id = a_id AND a.tenant_id = t_id;
+        END IF;
+    END IF;
+    SELECT * INTO result FROM alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
+    RETURN json_build_object('success', true, 'cleared', cleared, 'alarm', row_to_json(result))::text;
+END
+$$;
+
+DROP FUNCTION IF EXISTS assign_alarm;
+CREATE OR REPLACE FUNCTION assign_alarm(t_id uuid, a_id uuid, u_id uuid, a_ts bigint)
+    RETURNS varchar
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    existing alarm;
+    result   alarm_info;
+    modified boolean = FALSE;
+BEGIN
+    SELECT * INTO existing FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id FOR UPDATE;
+    IF existing IS NULL THEN
+        RETURN json_build_object('success', false)::text;
+    END IF;
+    IF existing.assignee_id IS NULL OR existing.assignee_id != u_id THEN
+        modified = TRUE;
+        UPDATE alarm a SET assignee_id = u_id, assign_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
+    END IF;
+    SELECT * INTO result FROM alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
+    RETURN json_build_object('success', true, 'modified', modified, 'alarm', row_to_json(result))::text;
+END
+$$;
+
+DROP FUNCTION IF EXISTS unassign_alarm;
+CREATE OR REPLACE FUNCTION unassign_alarm(t_id uuid, a_id uuid, a_ts bigint)
+    RETURNS varchar
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    existing alarm;
+    result   alarm_info;
+    modified boolean = FALSE;
+BEGIN
+    SELECT * INTO existing FROM alarm a WHERE a.id = a_id AND a.tenant_id = t_id FOR UPDATE;
+    IF existing IS NULL THEN
+        RETURN json_build_object('success', false)::text;
+    END IF;
+    IF existing.assignee_id IS NOT NULL THEN
+        modified = TRUE;
+        UPDATE alarm a SET assignee_id = NULL, assign_ts = a_ts WHERE a.id = a_id AND a.tenant_id = t_id;
+    END IF;
+    SELECT * INTO result FROM alarm_info a WHERE a.id = a_id AND a.tenant_id = t_id;
+    RETURN json_build_object('success', true, 'modified', modified, 'alarm', row_to_json(result))::text;
+END
+$$;
+
+DROP VIEW IF EXISTS widget_type_info_view CASCADE;
+CREATE OR REPLACE VIEW widget_type_info_view AS
+SELECT t.*
+     , COALESCE((t.descriptor::json->>'type')::text, '') as widget_type
+FROM widget_type t;

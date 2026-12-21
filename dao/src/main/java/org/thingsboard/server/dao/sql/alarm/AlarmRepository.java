@@ -57,10 +57,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND (:endTime IS NULL OR (a.createdTime <= :endTime AND ea.createdTime <= :endTime)) " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-            "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) "
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+            "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true  " +
+            "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true " +
+            "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true)) "
             ,
             countQuery = "" +
                     "SELECT count(a) " + //alarms with relations only
@@ -74,10 +74,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                     "AND (:endTime IS NULL OR (a.createdTime <= :endTime AND ea.createdTime <= :endTime)) " +
                     "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
                     "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-                    "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-                    "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ")
+                    "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+                    "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true " +
+                    "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true  " +
+                    "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true))")
     Page<AlarmInfoEntity> findAlarms(@Param("tenantId") UUID tenantId,
                                      @Param("affectedEntityId") UUID affectedEntityId,
                                      @Param("affectedEntityType") String affectedEntityType,
@@ -87,7 +87,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                      @Param("clearFilter") boolean clearFilter,
                                      @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                      @Param("ackFilter") boolean ackFilter,
-                                     @Param("assigneeId") UUID assigneeId,
+                                     @Param("assigneeId") String assigneeId,
                                      @Param("searchText") String searchText,
                                      Pageable pageable);
 
@@ -104,10 +104,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND ((:alarmSeverities) IS NULL OR a.severity IN (:alarmSeverities)) " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-            "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) "
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+            "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true  " +
+            "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true " +
+            "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true)) "
             ,
             countQuery = "" +
                     "SELECT count(a) " + //alarms with relations only
@@ -123,10 +123,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                     "AND ((:alarmSeverities) IS NULL OR a.severity IN (:alarmSeverities)) " +
                     "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
                     "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-                    "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-                    "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ")
+                    "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+                    "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true " +
+                    "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true  " +
+                    "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true))")
     Page<AlarmInfoEntity> findAlarmsV2(@Param("tenantId") UUID tenantId,
                                        @Param("affectedEntityId") UUID affectedEntityId,
                                        @Param("affectedEntityType") String affectedEntityType,
@@ -138,7 +138,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                        @Param("clearFilter") boolean clearFilter,
                                        @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                        @Param("ackFilter") boolean ackFilter,
-                                       @Param("assigneeId") UUID assigneeId,
+                                       @Param("assigneeId") String assigneeId,
                                        @Param("searchText") String searchText,
                                        Pageable pageable);
 
@@ -149,10 +149,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND (:endTime IS NULL OR a.createdTime <= :endTime) " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-            "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ",
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+            "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true  " +
+            "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true " +
+            "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true)) ",
             countQuery = "" +
                     "SELECT count(a) " +
                     "FROM AlarmInfoEntity a " +
@@ -161,10 +161,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                     "AND (:endTime IS NULL OR a.createdTime <= :endTime) " +
                     "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
                     "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-                    "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-                    "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ")
+                    "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+                    "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true " +
+                    "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true  " +
+                    "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true))")
     Page<AlarmInfoEntity> findAllAlarms(@Param("tenantId") UUID tenantId,
                                         @Param("startTime") Long startTime,
                                         @Param("endTime") Long endTime,
@@ -172,7 +172,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                         @Param("clearFilter") boolean clearFilter,
                                         @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                         @Param("ackFilter") boolean ackFilter,
-                                        @Param("assigneeId") UUID assigneeId,
+                                        @Param("assigneeId") String assigneeId,
                                         @Param("searchText") String searchText,
                                         Pageable pageable);
 
@@ -185,10 +185,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND ((:alarmSeverities) IS NULL OR a.severity IN (:alarmSeverities)) " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-            "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ",
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+            "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true  " +
+            "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true " +
+            "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true)) ",
             countQuery = "" +
                     "SELECT count(a) " +
                     "FROM AlarmInfoEntity a " +
@@ -199,10 +199,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                     "AND ((:alarmSeverities) IS NULL OR a.severity IN (:alarmSeverities)) " +
                     "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
                     "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-                    "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-                    "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ")
+                    "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+                    "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true " +
+                    "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true  " +
+                    "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true))")
     Page<AlarmInfoEntity> findAllAlarmsV2(@Param("tenantId") UUID tenantId,
                                           @Param("startTime") Long startTime,
                                           @Param("endTime") Long endTime,
@@ -212,7 +212,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                           @Param("clearFilter") boolean clearFilter,
                                           @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                           @Param("ackFilter") boolean ackFilter,
-                                          @Param("assigneeId") UUID assigneeId,
+                                          @Param("assigneeId") String assigneeId,
                                           @Param("searchText") String searchText,
                                           Pageable pageable);
 
@@ -223,10 +223,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND (:endTime IS NULL OR a.createdTime <= :endTime) " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-            "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) "
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+            "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true  " +
+            "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true " +
+            "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true)) "
             ,
             countQuery = "" +
                     "SELECT count(a) " +
@@ -236,10 +236,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                     "AND (:endTime IS NULL OR a.createdTime <= :endTime) " +
                     "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
                     "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-                    "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-                    "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ")
+                    "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+                    "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true " +
+                    "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true  " +
+                    "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true))")
     Page<AlarmInfoEntity> findCustomerAlarms(@Param("tenantId") UUID tenantId,
                                              @Param("customerId") UUID customerId,
                                              @Param("startTime") Long startTime,
@@ -248,7 +248,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                              @Param("clearFilter") boolean clearFilter,
                                              @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                              @Param("ackFilter") boolean ackFilter,
-                                             @Param("assigneeId") UUID assigneeId,
+                                             @Param("assigneeId") String assigneeId,
                                              @Param("searchText") String searchText,
                                              Pageable pageable);
 
@@ -261,10 +261,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND ((:alarmSeverities) IS NULL OR a.severity IN (:alarmSeverities)) " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-            "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-            "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) "
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+            "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true  " +
+            "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true " +
+            "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true)) "
             ,
             countQuery = "" +
                     "SELECT count(a) " +
@@ -276,10 +276,10 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                     "AND ((:alarmSeverities) IS NULL OR a.severity IN (:alarmSeverities)) " +
                     "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
                     "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-                    "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId) " +
-                    "AND (:searchText IS NULL OR (LOWER(a.type) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.severity) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
-                    "  OR LOWER(a.status) LIKE LOWER(CONCAT('%', :searchText, '%')))) ")
+                    "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId)) " +
+                    "AND (:searchText IS NULL OR (ilike(a.type, CONCAT('%', :searchText, '%')) = true " +
+                    "  OR ilike(a.severity, CONCAT('%', :searchText, '%')) = true  " +
+                    "  OR ilike(a.status, CONCAT('%', :searchText, '%')) = true))")
     Page<AlarmInfoEntity> findCustomerAlarmsV2(@Param("tenantId") UUID tenantId,
                                                @Param("customerId") UUID customerId,
                                                @Param("startTime") Long startTime,
@@ -290,7 +290,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                                @Param("clearFilter") boolean clearFilter,
                                                @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                                @Param("ackFilter") boolean ackFilter,
-                                               @Param("assigneeId") UUID assigneeId,
+                                               @Param("assigneeId") String assigneeId,
                                                @Param("searchText") String searchText,
                                                Pageable pageable);
 
@@ -302,7 +302,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
             "AND ea.entityType = :affectedEntityType " +
             "AND ((:clearFilterEnabled) IS FALSE OR a.cleared = :clearFilter) " +
             "AND ((:ackFilterEnabled) IS FALSE OR a.acknowledged = :ackFilter) " +
-            "AND (:assigneeId IS NULL OR a.assigneeId = :assigneeId)")
+            "AND (:assigneeId IS NULL OR a.assigneeId = uuid(:assigneeId))")
     Set<AlarmSeverity> findAlarmSeverities(@Param("tenantId") UUID tenantId,
                                            @Param("affectedEntityId") UUID affectedEntityId,
                                            @Param("affectedEntityType") String affectedEntityType,
@@ -310,7 +310,7 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
                                            @Param("clearFilter") boolean clearFilter,
                                            @Param("ackFilterEnabled") boolean ackFilterEnabled,
                                            @Param("ackFilter") boolean ackFilter,
-                                           @Param("assigneeId") UUID assigneeId);
+                                           @Param("assigneeId") String assigneeId);
 
     @Query("SELECT a.id FROM AlarmEntity a WHERE a.tenantId = :tenantId AND a.createdTime < :time AND a.endTs < :time")
     Page<UUID> findAlarmsIdsByEndTsBeforeAndTenantId(@Param("time") Long time, @Param("tenantId") UUID tenantId, Pageable pageable);
@@ -355,12 +355,12 @@ public interface AlarmRepository extends JpaRepository<AlarmEntity, UUID> {
     @Query(value = "SELECT unassign_alarm(:t_id, :a_id, :a_ts)", nativeQuery = true)
     String unassignAlarm(@Param("t_id") UUID tenantId, @Param("a_id") UUID alarmId, @Param("a_ts") long unassignTime);
 
-    @Query(value = "SELECT at.type FROM alarm_types AS at WHERE at.tenant_id = :tenantId AND at.type LIKE CONCAT('%', :searchText, '%')", nativeQuery = true)
+    @Query(value = "SELECT at.type FROM alarm_types AS at WHERE at.tenant_id = :tenantId AND at.type ILIKE CONCAT('%', :searchText, '%')", nativeQuery = true)
     Page<String> findTenantAlarmTypes(@Param("tenantId") UUID tenantId, @Param("searchText") String searchText, Pageable pageable);
 
     @Transactional
     @Modifying
-    @Query(value = "DELETE at FROM alarm_types AS at WHERE NOT EXISTS (SELECT 1 FROM alarm AS a WHERE a.tenant_id = at.tenant_id AND a.type = at.type) AND at.tenant_id = :tenantId AND at.type IN (:types)", nativeQuery = true)
+    @Query(value = "DELETE FROM alarm_types AS at WHERE NOT EXISTS (SELECT 1 FROM alarm AS a WHERE a.tenant_id = at.tenant_id AND a.type = at.type) AND at.tenant_id = :tenantId AND at.type IN (:types)", nativeQuery = true)
     int deleteTypeIfNoAlarmsExist(@Param("tenantId") UUID tenantId, @Param("types") Set<String> types);
 
 }

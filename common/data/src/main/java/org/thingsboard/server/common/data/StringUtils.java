@@ -203,7 +203,7 @@ public class StringUtils {
     }
 
     /**
-     * Use this to prevent database errors caused by embedded null characters.
+     * Use this to prevent org.postgresql.util.PSQLException: ERROR: invalid byte sequence for encoding "UTF8": 0x00
      **/
     public static boolean contains0x00(final String s) {
         return s != null && s.contains("\u0000");

@@ -42,21 +42,37 @@ public interface WidgetsBundleRepository extends JpaRepository<WidgetsBundleEnti
 
     @Query(nativeQuery = true,
             value = "SELECT * FROM widgets_bundle wb WHERE wb.tenant_id = :systemTenantId " +
-                "AND (:textSearch IS NULL OR wb.title LIKE CONCAT('%', :textSearch, '%') " +
-                "OR wb.description LIKE CONCAT('%', :textSearch, '%') " +
+                "AND (:textSearch IS NULL OR wb.title ILIKE CONCAT('%', :textSearch, '%') " +
+                "OR wb.description ILIKE CONCAT('%', :textSearch, '%') " +
                 "OR wb.id in (SELECT wbw.widgets_bundle_id FROM widgets_bundle_widget wbw, widget_type wtd " +
                 "WHERE wtd.id = wbw.widget_type_id " +
-                "AND (:textSearch IS NULL OR wtd.name LIKE CONCAT('%', :textSearch, '%') " +
-                "OR wtd.description LIKE CONCAT('%', :textSearch, '%') " +
-                "OR LOWER(COALESCE(wtd.tags, '')) LIKE LOWER(CONCAT('%', :textSearch, '%')))))",
+                "AND (:textSearch IS NULL OR wtd.name ILIKE CONCAT('%', :textSearch, '%') " +
+                "OR wtd.description ILIKE CONCAT('%', :textSearch, '%') " +
+                "OR EXISTS (" +
+                    "SELECT 1 " +
+                    "FROM unnest(wtd.tags) AS currentTag " +
+                    "WHERE :textSearch ILIKE '%' || currentTag || '%' " +
+                        "AND (length(:textSearch) = length(currentTag) " +
+                        "OR :textSearch ILIKE currentTag || ' %' " +
+                        "OR :textSearch ILIKE '% ' || currentTag " +
+                        "OR :textSearch ILIKE '% ' || currentTag || ' %')" +
+                "))))",
             countQuery = "SELECT count(*) FROM widgets_bundle wb WHERE wb.tenant_id = :systemTenantId " +
-                "AND (:textSearch IS NULL OR wb.title LIKE CONCAT('%', :textSearch, '%') " +
-                "OR wb.description LIKE CONCAT('%', :textSearch, '%') " +
+                "AND (:textSearch IS NULL OR wb.title ILIKE CONCAT('%', :textSearch, '%') " +
+                "OR wb.description ILIKE CONCAT('%', :textSearch, '%') " +
                 "OR wb.id in (SELECT wbw.widgets_bundle_id FROM widgets_bundle_widget wbw, widget_type wtd " +
                 "WHERE wtd.id = wbw.widget_type_id " +
-                "AND (:textSearch IS NULL OR wtd.name LIKE CONCAT('%', :textSearch, '%') " +
-                "OR wtd.description LIKE CONCAT('%', :textSearch, '%') " +
-                "OR LOWER(COALESCE(wtd.tags, '')) LIKE LOWER(CONCAT('%', :textSearch, '%')))))"
+                "AND (:textSearch IS NULL OR wtd.name ILIKE CONCAT('%', :textSearch, '%') " +
+                "OR wtd.description ILIKE CONCAT('%', :textSearch, '%') " +
+                "OR EXISTS (" +
+                    "SELECT 1 " +
+                    "FROM unnest(wtd.tags) AS currentTag " +
+                    "WHERE :textSearch ILIKE '%' || currentTag || '%' " +
+                        "AND (length(:textSearch) = length(currentTag) " +
+                        "OR :textSearch ILIKE currentTag || ' %' " +
+                        "OR :textSearch ILIKE '% ' || currentTag " +
+                        "OR :textSearch ILIKE '% ' || currentTag || ' %')" +
+                "))))"
     )
     Page<WidgetsBundleEntity> findSystemWidgetsBundlesFullSearch(@Param("systemTenantId") UUID systemTenantId,
                                                                  @Param("textSearch") String textSearch,
@@ -76,22 +92,38 @@ public interface WidgetsBundleRepository extends JpaRepository<WidgetsBundleEnti
 
     @Query(nativeQuery = true,
             value = "SELECT * FROM widgets_bundle wb WHERE wb.tenant_id IN (:tenantIds) " +
-                    "AND (:textSearch IS NULL OR wb.title LIKE CONCAT('%', :textSearch, '%') " +
-                    "OR wb.description LIKE CONCAT('%', :textSearch, '%') " +
+                    "AND (:textSearch IS NULL OR wb.title ILIKE CONCAT('%', :textSearch, '%') " +
+                    "OR wb.description ILIKE CONCAT('%', :textSearch, '%') " +
                     "OR wb.id in (SELECT wbw.widgets_bundle_id FROM widgets_bundle_widget wbw, widget_type wtd " +
                     "WHERE wtd.id = wbw.widget_type_id " +
-                    "AND (:textSearch IS NULL OR wtd.name LIKE CONCAT('%', :textSearch, '%') " +
-                    "OR wtd.description LIKE CONCAT('%', :textSearch, '%') " +
-                    "OR LOWER(COALESCE(wtd.tags, '')) LIKE LOWER(CONCAT('%', :textSearch, '%'))))) " +
-                    "ORDER BY wb.widgets_bundle_order IS NULL, wb.widgets_bundle_order ASC",
+                    "AND (:textSearch IS NULL OR wtd.name ILIKE CONCAT('%', :textSearch, '%') " +
+                    "OR wtd.description ILIKE CONCAT('%', :textSearch, '%') " +
+                    "OR EXISTS (" +
+                        "SELECT 1 " +
+                        "FROM unnest(wtd.tags) AS currentTag " +
+                        "WHERE :textSearch ILIKE '%' || currentTag || '%' " +
+                            "AND (length(:textSearch) = length(currentTag) " +
+                            "OR :textSearch ILIKE currentTag || ' %' " +
+                            "OR :textSearch ILIKE '% ' || currentTag " +
+                            "OR :textSearch ILIKE '% ' || currentTag || ' %')" +
+                    ")))) " +
+                    "ORDER BY wb.widgets_bundle_order ASC NULLS LAST",
             countQuery = "SELECT count(*) FROM widgets_bundle wb WHERE wb.tenant_id IN (:tenantIds) " +
-                    "AND (:textSearch IS NULL OR wb.title LIKE CONCAT('%', :textSearch, '%') " +
-                    "OR wb.description LIKE CONCAT('%', :textSearch, '%') " +
+                    "AND (:textSearch IS NULL OR wb.title ILIKE CONCAT('%', :textSearch, '%') " +
+                    "OR wb.description ILIKE CONCAT('%', :textSearch, '%') " +
                     "OR wb.id in (SELECT wbw.widgets_bundle_id FROM widgets_bundle_widget wbw, widget_type wtd " +
                     "WHERE wtd.id = wbw.widget_type_id " +
-                    "AND (:textSearch IS NULL OR wtd.name LIKE CONCAT('%', :textSearch, '%') " +
-                    "OR wtd.description LIKE CONCAT('%', :textSearch, '%') " +
-                    "OR LOWER(COALESCE(wtd.tags, '')) LIKE LOWER(CONCAT('%', :textSearch, '%')))))"
+                    "AND (:textSearch IS NULL OR wtd.name ILIKE CONCAT('%', :textSearch, '%') " +
+                    "OR wtd.description ILIKE CONCAT('%', :textSearch, '%') " +
+                    "OR EXISTS (" +
+                        "SELECT 1 " +
+                        "FROM unnest(wtd.tags) AS currentTag " +
+                        "WHERE :textSearch ILIKE '%' || currentTag || '%' " +
+                            "AND (length(:textSearch) = length(currentTag) " +
+                            "OR :textSearch ILIKE currentTag || ' %' " +
+                            "OR :textSearch ILIKE '% ' || currentTag " +
+                            "OR :textSearch ILIKE '% ' || currentTag || ' %')" +
+                    "))))"
     )
     Page<WidgetsBundleEntity> findAllTenantWidgetsBundlesByTenantIdsFullSearch(@Param("tenantIds") List<UUID> tenantIds,
                                                                               @Param("textSearch") String textSearch,

@@ -19,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -51,25 +53,24 @@ public abstract class AbstractSqlTsDatabaseUpgradeService {
     protected abstract void loadSql(Connection conn, String fileName, String version);
 
     protected void loadFunctions(Path sqlFile, Connection conn) throws Exception {
-        MySqlScriptUtils.execute(sqlFile, conn);
+        String sql = new String(Files.readAllBytes(sqlFile), StandardCharsets.UTF_8);
+        conn.createStatement().execute(sql); //NOSONAR, ignoring because method used to execute thingsboard database upgrade script
     }
 
     protected boolean checkVersion(Connection conn) {
-        try (Statement statement = conn.createStatement();
-             ResultSet resultSet = statement.executeQuery("SELECT VERSION()")) {
-            if (!resultSet.next()) {
-                return false;
+        boolean versionValid = false;
+        try {
+            Statement statement = conn.createStatement();
+            ResultSet resultSet = statement.executeQuery("SELECT current_setting('server_version_num')");
+            resultSet.next();
+            if(resultSet.getLong(1) > 110000) {
+                versionValid = true;
             }
-            String version = resultSet.getString(1);
-            boolean versionValid = version.startsWith("5.7.") || version.startsWith("8.");
-            if (!versionValid) {
-                log.error("Unsupported MySQL version: {}. Supported versions are MySQL 5.7 and 8.x.", version);
-            }
-            return versionValid;
+            statement.close();
         } catch (Exception e) {
-            log.info("Failed to check current MySQL version due to: {}", e.getMessage());
-            return false;
+            log.info("Failed to check current PostgreSQL version due to: {}", e.getMessage());
         }
+        return versionValid;
     }
 
     protected boolean isOldSchema(Connection conn, long fromVersion) {
@@ -87,7 +88,7 @@ public abstract class AbstractSqlTsDatabaseUpgradeService {
             }
             statement.close();
         } catch (InterruptedException | SQLException e) {
-            log.info("Failed to check current MySQL schema due to: {}", e.getMessage());
+            log.info("Failed to check current PostgreSQL schema due to: {}", e.getMessage());
         }
         return isOldSchema;
     }

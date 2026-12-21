@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+org.thingsboard.server.dao.mysql.config.SqlDatabaseEnvironmentPostProcessor

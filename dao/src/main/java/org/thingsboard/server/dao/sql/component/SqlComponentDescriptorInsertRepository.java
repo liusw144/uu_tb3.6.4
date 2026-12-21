@@ -17,27 +17,39 @@ package org.thingsboard.server.dao.sql.component;
 
 import org.springframework.stereotype.Repository;
 import org.thingsboard.server.dao.model.sql.ComponentDescriptorEntity;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 
 @Repository
+@PostgresSqlDao
 public class SqlComponentDescriptorInsertRepository extends AbstractComponentDescriptorInsertRepository {
 
-    private static final String INSERT_OR_UPDATE =
-            "INSERT INTO component_descriptor (id, created_time, actions, clazz, configuration_descriptor, configuration_version, name, scope, type, clustering_mode, has_queue_name) " +
-                    "VALUES (:id, :created_time, :actions, :clazz, :configuration_descriptor, :configuration_version, :name, :scope, :type, :clustering_mode, :has_queue_name) " +
-                    "ON DUPLICATE KEY UPDATE id = VALUES(id), created_time = VALUES(created_time), actions = VALUES(actions), " +
-                    "clazz = VALUES(clazz), configuration_descriptor = VALUES(configuration_descriptor), " +
-                    "configuration_version = VALUES(configuration_version), name = VALUES(name), scope = VALUES(scope), " +
-                    "type = VALUES(type), clustering_mode = VALUES(clustering_mode), has_queue_name = VALUES(has_queue_name)";
+    private static final String ID = "id = :id";
+    private static final String CLAZZ_CLAZZ = "clazz = :clazz";
+
+    private static final String P_KEY_CONFLICT_STATEMENT = "(id)";
+    private static final String UNQ_KEY_CONFLICT_STATEMENT = "(clazz)";
+
+    private static final String ON_P_KEY_CONFLICT_UPDATE_STATEMENT = getUpdateStatement(CLAZZ_CLAZZ);
+    private static final String ON_UNQ_KEY_CONFLICT_UPDATE_STATEMENT = getUpdateStatement(ID);
+
+    private static final String INSERT_OR_UPDATE_ON_P_KEY_CONFLICT = getInsertOrUpdateStatement(P_KEY_CONFLICT_STATEMENT, ON_P_KEY_CONFLICT_UPDATE_STATEMENT);
+    private static final String INSERT_OR_UPDATE_ON_UNQ_KEY_CONFLICT = getInsertOrUpdateStatement(UNQ_KEY_CONFLICT_STATEMENT, ON_UNQ_KEY_CONFLICT_UPDATE_STATEMENT);
 
     @Override
     public ComponentDescriptorEntity saveOrUpdate(ComponentDescriptorEntity entity) {
-        return saveAndGet(entity, INSERT_OR_UPDATE, INSERT_OR_UPDATE);
+        return saveAndGet(entity, INSERT_OR_UPDATE_ON_P_KEY_CONFLICT, INSERT_OR_UPDATE_ON_UNQ_KEY_CONFLICT);
     }
 
     @Override
     protected ComponentDescriptorEntity doProcessSaveOrUpdate(ComponentDescriptorEntity entity, String query) {
-        getQuery(entity, query).executeUpdate();
-        entityManager.clear();
-        return entityManager.find(ComponentDescriptorEntity.class, entity.getUuid());
+        return (ComponentDescriptorEntity) getQuery(entity, query).getSingleResult();
+    }
+
+    private static String getInsertOrUpdateStatement(String conflictKeyStatement, String updateKeyStatement) {
+        return "INSERT INTO component_descriptor (id, created_time, actions, clazz, configuration_descriptor, configuration_version, name, scope, type, clustering_mode, has_queue_name) VALUES (:id, :created_time, :actions, :clazz, :configuration_descriptor, :configuration_version, :name, :scope, :type, :clustering_mode, :has_queue_name) ON CONFLICT " + conflictKeyStatement + " DO UPDATE SET " + updateKeyStatement + " returning *";
+    }
+
+    private static String getUpdateStatement(String id) {
+        return "actions = :actions, " + id + ",created_time = :created_time, configuration_descriptor = :configuration_descriptor, configuration_version = :configuration_version, name = :name, scope = :scope, type = :type, clustering_mode = :clustering_mode, has_queue_name = :has_queue_name";
     }
 }

@@ -21,15 +21,10 @@ import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit4.SpringRunner;
-import org.thingsboard.server.common.data.query.EntityKey;
 
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.thingsboard.server.common.data.EntityType.DEVICE;
 import static org.thingsboard.server.common.data.StringUtils.splitByCommaWithoutQuotes;
-import static org.thingsboard.server.common.data.query.EntityFilterType.ENTITY_LIST;
-import static org.thingsboard.server.common.data.query.EntityKeyType.ATTRIBUTE;
 
 @RunWith(SpringRunner.class )
 @SpringBootTest(classes = EntityKeyMapping.class)
@@ -44,22 +39,6 @@ public class EntityKeyMappingTest {
     public void testSplitToList() {
         String value = "device1, device2, device3";
         Assert.assertEquals(splitByCommaWithoutQuotes(value), result);
-    }
-
-    @Test
-    public void shouldBuildMySqlCompatibleAttributeSortSelection() {
-        EntityKeyMapping mapping = new EntityKeyMapping();
-        mapping.setAlias("alias2");
-        mapping.setEntityKey(new EntityKey(ATTRIBUTE, "temperature"));
-        mapping.setSortOrder(true);
-
-        String selection = mapping.toSelection(ENTITY_LIST, DEVICE);
-
-        assertThat(selection)
-                .contains("coalesce(alias2.dbl_v, cast(alias2.long_v as decimal(65, 30))")
-                .contains("coalesce(alias2.str_v, cast(alias2.json_v as char), '')")
-                .doesNotContain("double precision")
-                .doesNotContain("ifnull(alias2.dbl_v");
     }
 
     @Test

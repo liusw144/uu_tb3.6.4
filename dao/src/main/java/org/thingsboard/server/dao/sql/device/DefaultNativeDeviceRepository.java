@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.thingsboard.server.common.data.DeviceIdInfo;
 import org.thingsboard.server.common.data.id.TenantId;
 import org.thingsboard.server.common.data.page.PageData;
+import org.thingsboard.server.dao.DaoUtil;
 
 import java.util.Collections;
 import java.util.List;
@@ -53,10 +54,10 @@ public class DefaultNativeDeviceRepository implements NativeDeviceRepository {
             int totalPages = pageable.getPageSize() > 0 ? (int) Math.ceil((float) totalElements / pageable.getPageSize()) : 1;
             boolean hasNext = pageable.getPageSize() > 0 && totalElements > pageable.getOffset() + rows.size();
             var data = rows.stream().map(row -> {
-                UUID id = (UUID) row.get("id");
+                UUID id = DaoUtil.toUuid(row.get("id"));
                 var tenantIdObj = row.get("tenantId");
                 var customerIdObj = row.get("customerId");
-                return new DeviceIdInfo(tenantIdObj != null ? (UUID) tenantIdObj : TenantId.SYS_TENANT_ID.getId(), customerIdObj != null ? (UUID) customerIdObj : null, id);
+                return new DeviceIdInfo(tenantIdObj != null ? DaoUtil.toUuid(tenantIdObj) : TenantId.SYS_TENANT_ID.getId(), customerIdObj != null ? DaoUtil.toUuid(customerIdObj) : null, id);
             }).collect(Collectors.toList());
             return new PageData<>(data, totalPages, totalElements, hasNext);
         });

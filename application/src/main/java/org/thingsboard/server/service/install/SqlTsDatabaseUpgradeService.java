@@ -18,6 +18,7 @@ package org.thingsboard.server.service.install;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 import org.thingsboard.server.dao.util.SqlTsDao;
 
 import java.nio.file.Path;
@@ -28,6 +29,7 @@ import java.sql.Connection;
 @Profile("install")
 @Slf4j
 @SqlTsDao
+@PostgresSqlDao
 public class SqlTsDatabaseUpgradeService extends AbstractSqlTsDatabaseUpgradeService implements DatabaseTsUpgradeService {
 
     @Override
@@ -45,7 +47,7 @@ public class SqlTsDatabaseUpgradeService extends AbstractSqlTsDatabaseUpgradeSer
             loadFunctions(schemaUpdateFile, conn);
             log.info("Functions successfully loaded!");
         } catch (Exception e) {
-            log.info("Failed to load MySQL upgrade script due to: {}", e.getMessage());
+            log.info("Failed to load PostgreSQL upgrade functions due to: {}", e.getMessage());
         }
     }
 }

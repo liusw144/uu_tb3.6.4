@@ -32,21 +32,44 @@ OpenJDK Runtime Environment (...)
 OpenJDK 64-Bit Server VM (build ...)
 ```
 
-#### Configure MySQL 5.7 or 8.x
-ThingsBoard Edge supports MySQL 5.7 and 8.x as local storage in this distribution.
+#### Configure PostgreSQL
+ThingsBoard Edge uses PostgreSQL database as a local storage.
+Instructions listed below will help you to install PostgreSQL.
 
 ```bash
+# install **wget** if not already installed:
+sudo apt install -y wget
+
+# import the repository signing key:
+wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
+
+# add repository contents to your system:
+RELEASE=$(lsb_release -cs)
+echo "deb http://apt.postgresql.org/pub/repos/apt/ ${RELEASE}"-pgdg main | sudo tee  /etc/apt/sources.list.d/pgdg.list
+
+# install and launch the postgresql service:
 sudo apt update
-sudo apt -y install mysql-server
-sudo service mysql start
+sudo apt -y install postgresql-15
+sudo service postgresql start
 {:copy-code}
 ```
 
-Create the ThingsBoard Edge database and user:
+Once PostgreSQL is installed you may want to create a new user or set the password for the main user.
+The instructions below will help to set the password for main PostgreSQL user:
 
-```bash
-sudo mysql -e "CREATE DATABASE IF NOT EXISTS tb_edge CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'tb_edge'@'localhost' IDENTIFIED BY 'PUT_YOUR_MYSQL_PASSWORD_HERE'; GRANT ALL PRIVILEGES ON tb_edge.* TO 'tb_edge'@'localhost'; FLUSH PRIVILEGES;"
-{:copy-code}
+```text
+sudo su - postgres
+psql
+\password
+\q
+```
+
+Then, press “Ctrl+D” to return to main user console and connect to the database to create ThingsBoard Edge DB:
+
+```text
+psql -U postgres -d postgres -h 127.0.0.1 -W
+CREATE DATABASE tb_edge;
+\q
 ```
 
 #### Thingsboard Edge service installation
@@ -79,7 +102,7 @@ EOL'
 ```
 
 ##### [Optional] Database Configuration
-Configure the MySQL datasource in **/etc/tb-edge/conf/tb-edge.conf**:
+In case you changed default PostgreSQL datasource settings (**postgres**/**postgres**) please update the configuration file (**/etc/tb-edge/conf/tb-edge.conf**) with your actual values:
 
 ```bash
 sudo nano /etc/tb-edge/conf/tb-edge.conf
@@ -87,14 +110,13 @@ sudo nano /etc/tb-edge/conf/tb-edge.conf
 ```
 
 Please update the following lines in your configuration file. Make sure **to replace**:
-- Replace 'tb_edge' with your actual MySQL username if needed;
-- Replace 'PUT_YOUR_MYSQL_PASSWORD_HERE' with your actual MySQL password.
+- Replace 'postgres' with your actual PostgreSQL username;
+- Replace 'PUT_YOUR_POSTGRESQL_PASSWORD_HERE' with your actual PostgreSQL password.
 
 ```bash
-export SPRING_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
-export SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/tb_edge?useSSL=false\&allowPublicKeyRetrieval=true\&useUnicode=true\&characterEncoding=UTF-8\&serverTimezone=UTC
-export SPRING_DATASOURCE_USERNAME=tb_edge
-export SPRING_DATASOURCE_PASSWORD=PUT_YOUR_MYSQL_PASSWORD_HERE
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/tb_edge
+export SPRING_DATASOURCE_USERNAME=postgres
+export SPRING_DATASOURCE_PASSWORD=PUT_YOUR_POSTGRESQL_PASSWORD_HERE
 {:copy-code}
 ```
 
@@ -139,3 +161,4 @@ Once started, you will be able to open **ThingsBoard Edge UI** using the followi
 ###### NOTE: Edge HTTP bind port update
 
 Use next **ThingsBoard Edge UI** link **http://localhost:18080** if you updated HTTP 8080 bind port to **18080**.
+

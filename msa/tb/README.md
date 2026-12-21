@@ -2,7 +2,9 @@
 
 This project provides the build for the ThingsBoard single docker images.
 
-* `thingsboard/tb-mysql` - single instance of ThingsBoard with a MySQL-compatible database.
+* `thingsboard/tb` - single instance of ThingsBoard with embedded HSQLDB database.
+* `thingsboard/tb-postgres` - single instance of ThingsBoard with PostgreSQL database.
+* `thingsboard/tb-cassandra` - single instance of ThingsBoard with Hybrid PostgreSQL (entities) and Cassandra (timeseries) database.
 
 ## Running
 
@@ -15,11 +17,11 @@ $ mkdir -p ~/.mytb-data && sudo chown -R 799:799 ~/.mytb-data
 
 **NOTE**: replace directory `~/.mytb-data` with directory you're planning to use on container creation. 
 
-In this example `thingsboard/tb-mysql` image will be used.
+In this example `thingsboard/tb` image will be used. You can choose any other images with different databases (see above).
 Execute the following command to run this docker directly:
 
 ` 
-$ docker run -it -p 9090:9090 -p 1883:1883 -p 5683:5683/udp -p 5685:5685/udp -v ~/.mytb-data:/data --name mytb thingsboard/tb-mysql
+$ docker run -it -p 9090:9090 -p 1883:1883 -p 5683:5683/udp  -p 5685:5685/udp -v ~/.mytb-data:/data --name mytb thingsboard/tb
 ` 
 
 Where: 
@@ -32,7 +34,7 @@ Where:
 - `-p 5685:5685`            - connect local port 5685 to exposed internal COAP port 5685 (lwm2m) 
 - `-v ~/.mytb-data:/data`   - mounts the host's dir `~/.mytb-data` to ThingsBoard DataBase data directory
 - `--name mytb`             - friendly local name of this machine
-- `thingsboard/tb-mysql`    - ThingsBoard image with an embedded MySQL-compatible database
+- `thingsboard/tb`          - docker image, can be also `thingsboard/tb-postgres` or `thingsboard/tb-cassandra`
 
 > **NOTE**: **Windows** users should use docker managed volume instead of host's dir. Create docker volume (for ex. `mytb-data`) before executing `docker run` command:
 > ```
@@ -81,10 +83,12 @@ $ docker start mytb
 In order to update to the latest image, execute the following commands:
 
 ```
-$ docker pull thingsboard/tb-mysql
+$ docker pull thingsboard/tb
 $ docker stop mytb
-$ docker run -it -v ~/.mytb-data:/data --rm thingsboard/tb-mysql upgrade-tb.sh
+$ docker run -it -v ~/.mytb-data:/data --rm thingsboard/tb upgrade-tb.sh
 $ docker start mytb
 ```
 
+**NOTE**: if you use different database change image name in all commands from `thingsboard/tb` to `thingsboard/tb-postgres` or `thingsboard/tb-cassandra` correspondingly.
+ 
 **NOTE**: replace host's directory `~/.mytb-data` with directory used during container creation. 

@@ -16,7 +16,6 @@
 package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
-import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.kv.AggTsKvEntry;
 import org.thingsboard.server.common.data.kv.BasicTsKvEntry;
 import org.thingsboard.server.common.data.kv.BooleanDataEntry;
@@ -53,12 +52,11 @@ public abstract class AbstractTsKvEntity implements ToData<TsKvEntry> {
     protected static final String MAX = "MAX";
 
     @Id
-    @Column(name = ENTITY_ID_COLUMN, columnDefinition = "varchar(36)")
-    @Type(type = "uuid-char")
+    @Column(name = ENTITY_ID_COLUMN, columnDefinition = "uuid")
     protected UUID entityId;
 
     @Id
-    @Column(name = KEY_COLUMN)
+    @Column(name = "\"key\"")
     protected int key;
 
     @Id

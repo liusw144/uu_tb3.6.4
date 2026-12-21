@@ -54,18 +54,18 @@ public interface ErrorEventRepository extends EventRepository<ErrorEventEntity, 
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
-                    "AND (:method IS NULL OR e.e_method LIKE concat('%', :method, '%')) " +
-                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
+                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
+                    "AND (:method IS NULL OR e.e_method ILIKE concat('%', :method, '%')) " +
+                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
             ,
             countQuery = "SELECT count(*) FROM error_event e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
-                    "AND (:method IS NULL OR e.e_method LIKE concat('%', :method, '%')) " +
-                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
+                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
+                    "AND (:method IS NULL OR e.e_method ILIKE concat('%', :method, '%')) " +
+                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
     )
     Page<ErrorEventEntity> findEvents(@Param("tenantId") UUID tenantId,
                                       @Param("entityId") UUID entityId,
@@ -92,14 +92,14 @@ public interface ErrorEventRepository extends EventRepository<ErrorEventEntity, 
     @Transactional
     @Modifying
     @Query(nativeQuery = true,
-            value = "DELETE e FROM error_event AS e WHERE " +
+            value = "DELETE FROM error_event e WHERE " +
                     "e.tenant_id = :tenantId " +
                     "AND e.entity_id = :entityId " +
                     "AND (:startTime IS NULL OR e.ts >= :startTime) " +
                     "AND (:endTime IS NULL OR e.ts <= :endTime) " +
-                    "AND (:serviceId IS NULL OR e.service_id LIKE concat('%', :serviceId, '%')) " +
-                    "AND (:method IS NULL OR e.e_method LIKE concat('%', :method, '%')) " +
-                    "AND (:error IS NULL OR e.e_error LIKE concat('%', :error, '%'))"
+                    "AND (:serviceId IS NULL OR e.service_id ILIKE concat('%', :serviceId, '%')) " +
+                    "AND (:method IS NULL OR e.e_method ILIKE concat('%', :method, '%')) " +
+                    "AND (:error IS NULL OR e.e_error ILIKE concat('%', :error, '%'))"
     )
     void removeEvents(@Param("tenantId") UUID tenantId,
                       @Param("entityId") UUID entityId,

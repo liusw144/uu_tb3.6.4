@@ -19,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
@@ -73,10 +75,11 @@ public abstract class SqlAbstractDatabaseSchemaService implements DatabaseSchema
         }
     }
 
-    void executeQueryFromFile(String schemaIdxSql) throws Exception {
+    void executeQueryFromFile(String schemaIdxSql) throws SQLException, IOException {
         Path schemaIdxFile = Paths.get(installScripts.getDataDir(), SQL_DIR, schemaIdxSql);
+        String sql = Files.readString(schemaIdxFile);
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUserName, dbPassword)) {
-            MySqlScriptUtils.execute(schemaIdxFile, conn);
+            conn.createStatement().execute(sql); //NOSONAR, ignoring because method used to load initial thingsboard database schema
         }
     }
 
@@ -84,7 +87,8 @@ public abstract class SqlAbstractDatabaseSchemaService implements DatabaseSchema
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUserName, dbPassword)) {
             conn.createStatement().execute(query); //NOSONAR, ignoring because method used to execute thingsboard database upgrade script
             log.info("Successfully executed query: {}", query);
-        } catch (SQLException e) {
+            Thread.sleep(5000);
+        } catch (InterruptedException | SQLException e) {
             log.error("Failed to execute query: {} due to: {}", query, e.getMessage());
             throw new RuntimeException("Failed to execute query: " + query, e);
         }

@@ -68,8 +68,7 @@ public interface WidgetTypeRepository extends JpaRepository<WidgetTypeDetailsEnt
                                                     @Param("fqn") String fqn);
 
     @Query(value = "SELECT * FROM widget_type wt " +
-            "WHERE wt.tenant_id = :tenantId AND LOWER(JSON_UNQUOTE(JSON_EXTRACT(wt.descriptor, '$.resources'))) " +
-                    "LIKE LOWER(CONCAT('%', :resourceId, '%'))",
+            "WHERE wt.tenant_id = :tenantId AND cast(wt.descriptor as json) ->> 'resources' LIKE LOWER(CONCAT('%', :resourceId, '%'))",
             nativeQuery = true)
     List<WidgetTypeDetailsEntity> findWidgetTypesInfosByTenantIdAndResourceId(@Param("tenantId") UUID tenantId,
                                                                               @Param("resourceId") UUID resourceId);

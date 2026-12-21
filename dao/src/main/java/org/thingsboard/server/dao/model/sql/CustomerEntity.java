@@ -40,7 +40,6 @@ import java.util.UUID;
 public final class CustomerEntity extends BaseSqlEntity<Customer> {
 
     @Column(name = ModelConstants.CUSTOMER_TENANT_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID tenantId;
     
     @Column(name = ModelConstants.CUSTOMER_TITLE_PROPERTY)
@@ -75,7 +74,6 @@ public final class CustomerEntity extends BaseSqlEntity<Customer> {
     private JsonNode additionalInfo;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID externalId;
 
     public CustomerEntity() {

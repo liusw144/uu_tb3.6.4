@@ -44,7 +44,6 @@ import java.util.UUID;
 public class QueueEntity extends BaseSqlEntity<Queue> {
 
     @Column(name = ModelConstants.QUEUE_TENANT_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.QUEUE_NAME_PROPERTY)

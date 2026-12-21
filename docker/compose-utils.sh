@@ -19,11 +19,17 @@ function additionalComposeArgs() {
     source .env
     ADDITIONAL_COMPOSE_ARGS=""
     case $DATABASE in
+        postgres)
+        ADDITIONAL_COMPOSE_ARGS="-f docker-compose.postgres.yml"
+        ;;
+        hybrid)
+        ADDITIONAL_COMPOSE_ARGS="-f docker-compose.hybrid.yml"
+        ;;
         mysql)
         ADDITIONAL_COMPOSE_ARGS="-f docker-compose.mysql.yml"
         ;;
         *)
-        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Only 'mysql' is supported." >&2
+        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Should be either 'postgres', 'hybrid' or 'mysql'." >&2
         exit 1
     esac
     echo $ADDITIONAL_COMPOSE_ARGS
@@ -95,11 +101,17 @@ function additionalStartupServices() {
     source .env
     ADDITIONAL_STARTUP_SERVICES=""
     case $DATABASE in
+        postgres)
+        ADDITIONAL_STARTUP_SERVICES="$ADDITIONAL_STARTUP_SERVICES postgres"
+        ;;
+        hybrid)
+        ADDITIONAL_STARTUP_SERVICES="$ADDITIONAL_STARTUP_SERVICES postgres cassandra"
+        ;;
         mysql)
         ADDITIONAL_STARTUP_SERVICES="$ADDITIONAL_STARTUP_SERVICES mysql"
         ;;
         *)
-        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Only 'mysql' is supported." >&2
+        echo "Unknown DATABASE value specified in the .env file: '${DATABASE}'. Should be either 'postgres', 'hybrid' or 'mysql'." >&2
         exit 1
     esac
 
@@ -132,10 +144,20 @@ function permissionList() {
       799  799  tb-transports/snmp/log
       799  799  tb-transports/coap/log
       799  799  tb-vc-executor/log
-      999  999  tb-node/mysql
+      999  999  tb-node/postgres
       "
 
     source .env
+
+    if [ "$DATABASE" = "hybrid" ]; then
+      PERMISSION_LIST="$PERMISSION_LIST
+      999  999  tb-node/cassandra
+      "
+    elif [ "$DATABASE" = "mysql" ]; then
+      PERMISSION_LIST="$PERMISSION_LIST
+      999  999  tb-node/mysql
+      "
+    fi
 
     CACHE="${CACHE:-redis}"
     case $CACHE in

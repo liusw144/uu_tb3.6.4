@@ -17,7 +17,6 @@ package org.thingsboard.server.dao.sql.query;
 
 import org.apache.commons.lang3.math.NumberUtils;
 import org.thingsboard.server.common.data.EntityType;
-import org.thingsboard.server.common.data.UUIDConverter;
 import org.thingsboard.server.common.data.id.EntityId;
 import org.thingsboard.server.common.data.id.EntityIdFactory;
 import org.thingsboard.server.common.data.page.PageData;
@@ -26,6 +25,7 @@ import org.thingsboard.server.common.data.query.EntityDataPageLink;
 import org.thingsboard.server.common.data.query.EntityKey;
 import org.thingsboard.server.common.data.query.EntityKeyType;
 import org.thingsboard.server.common.data.query.TsValue;
+import org.thingsboard.server.dao.DaoUtil;
 
 import java.math.BigInteger;
 import java.util.HashMap;
@@ -52,8 +52,7 @@ public class EntityDataAdapter {
     }
 
     private static EntityData toEntityData(Map<String, Object> row, List<EntityKeyMapping> selectionMapping) {
-//        UUID id = (UUID)row.get("id");
-        UUID id=UUIDConverter.fromUUIDStr(row.get("id")+"");
+        UUID id = DaoUtil.toUuid(row.get("id"));
         EntityType entityType = EntityType.valueOf((String) row.get("entity_type"));
         EntityId entityId = EntityIdFactory.getByTypeAndUuid(entityType, id);
         Map<EntityKeyType, Map<String, TsValue>> latest = new HashMap<>();

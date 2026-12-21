@@ -50,7 +50,6 @@ public final class DashboardEntity extends BaseSqlEntity<Dashboard> {
             JacksonUtil.constructCollectionType(HashSet.class, ShortCustomerInfo.class);
 
     @Column(name = ModelConstants.DASHBOARD_TENANT_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID tenantId;
 
     @Column(name = ModelConstants.DASHBOARD_TITLE_PROPERTY)
@@ -73,7 +72,6 @@ public final class DashboardEntity extends BaseSqlEntity<Dashboard> {
     private JsonNode configuration;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID externalId;
 
     public DashboardEntity() {

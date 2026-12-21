@@ -18,7 +18,6 @@ package org.thingsboard.server.dao.model.sql;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.Type;
 import org.thingsboard.server.common.data.id.OAuth2ParamsId;
 import org.thingsboard.server.common.data.id.TenantId;
 import org.thingsboard.server.common.data.oauth2.OAuth2Params;
@@ -41,7 +40,6 @@ public class OAuth2ParamsEntity extends BaseSqlEntity<OAuth2Params> {
     private Boolean enabled;
 
     @Column(name = ModelConstants.OAUTH2_PARAMS_TENANT_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID tenantId;
 
     public OAuth2ParamsEntity(OAuth2Params oauth2Params) {

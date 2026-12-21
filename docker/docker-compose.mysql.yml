@@ -7,22 +7,29 @@
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
 #
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 
 version: '3.0'
 
 services:
   mysql:
     restart: always
-    image: "mysql:${MYSQL_VERSION:-5.7.44}"
+    image: "mysql:${MYSQL_VERSION:-8.4.8}"
     ports:
-      - "3306"
+    - "3306"
+    command:
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
     environment:
       MYSQL_DATABASE: thingsboard
       MYSQL_ROOT_PASSWORD: root
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --log-bin-trust-function-creators=1
+      MYSQL_USER: thingsboard
+      MYSQL_PASSWORD: thingsboard
     volumes:
       - ./tb-node/mysql:/var/lib/mysql
   tb-core1:

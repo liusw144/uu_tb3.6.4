@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verify;
 public class SqlEntityDatabaseSchemaServiceTest {
 
     @Test
-    public void givenMySqlDbSchemaService_whenCreateDatabaseSchema_thenVerifyIndexCall() throws Exception {
+    public void givenPsqlDbSchemaService_whenCreateDatabaseSchema_thenVerifyPsqlIndexSpecificCall() throws Exception {
         SqlEntityDatabaseSchemaService service = spy(new SqlEntityDatabaseSchemaService());
         willDoNothing().given(service).executeQueryFromFile(anyString());
 
@@ -35,18 +35,20 @@ public class SqlEntityDatabaseSchemaServiceTest {
         verify(service, times(1)).createDatabaseIndexes();
         verify(service, times(1)).executeQueryFromFile(SqlEntityDatabaseSchemaService.SCHEMA_ENTITIES_SQL);
         verify(service, times(1)).executeQueryFromFile(SqlEntityDatabaseSchemaService.SCHEMA_ENTITIES_IDX_SQL);
-        verify(service, times(2)).executeQueryFromFile(anyString());
+        verify(service, times(1)).executeQueryFromFile(SqlEntityDatabaseSchemaService.SCHEMA_ENTITIES_IDX_PSQL_ADDON_SQL);
+        verify(service, times(3)).executeQueryFromFile(anyString());
     }
 
     @Test
-    public void givenMySqlDbSchemaService_whenCreateDatabaseIndexes_thenVerifyIndexCall() throws Exception {
+    public void givenPsqlDbSchemaService_whenCreateDatabaseIndexes_thenVerifyPsqlIndexSpecificCall() throws Exception {
         SqlEntityDatabaseSchemaService service = spy(new SqlEntityDatabaseSchemaService());
         willDoNothing().given(service).executeQueryFromFile(anyString());
 
         service.createDatabaseIndexes();
 
         verify(service, times(1)).executeQueryFromFile(SqlEntityDatabaseSchemaService.SCHEMA_ENTITIES_IDX_SQL);
-        verify(service, times(1)).executeQueryFromFile(anyString());
+        verify(service, times(1)).executeQueryFromFile(SqlEntityDatabaseSchemaService.SCHEMA_ENTITIES_IDX_PSQL_ADDON_SQL);
+        verify(service, times(2)).executeQueryFromFile(anyString());
     }
 
 }

@@ -33,6 +33,7 @@ import org.thingsboard.server.dao.model.sql.NotificationRuleEntity;
 import org.thingsboard.server.dao.model.sql.NotificationRuleInfoEntity;
 import org.thingsboard.server.dao.notification.NotificationRuleDao;
 import org.thingsboard.server.dao.sql.JpaAbstractDao;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 import org.thingsboard.server.dao.util.SqlDao;
 
 import java.util.List;
@@ -41,6 +42,7 @@ import java.util.UUID;
 
 @Component
 @SqlDao
+@PostgresSqlDao
 @RequiredArgsConstructor
 public class JpaNotificationRuleDao extends JpaAbstractDao<NotificationRuleEntity, NotificationRule> implements NotificationRuleDao {
 
@@ -63,8 +65,7 @@ public class JpaNotificationRuleDao extends JpaAbstractDao<NotificationRuleEntit
 
     @Override
     public boolean existsByTenantIdAndTargetId(TenantId tenantId, NotificationTargetId targetId) {
-        return notificationRuleRepository.countByTenantIdAndRecipientsConfigContaining(
-                tenantId.getId(), targetId.getId().toString()) > 0;
+        return notificationRuleRepository.existsByTenantIdAndRecipientsConfigContaining(tenantId.getId(), targetId.getId().toString());
     }
 
     @Override

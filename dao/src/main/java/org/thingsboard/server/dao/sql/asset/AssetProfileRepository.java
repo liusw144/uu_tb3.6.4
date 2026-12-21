@@ -49,12 +49,12 @@ public interface AssetProfileRepository extends JpaRepository<AssetProfileEntity
                                                  Pageable pageable);
 
     @Query("SELECT a FROM AssetProfileEntity a " +
-            "WHERE a.tenantId = :tenantId AND a.isDefault = 1")
+            "WHERE a.tenantId = :tenantId AND a.isDefault = true")
     AssetProfileEntity findByDefaultTrueAndTenantId(@Param("tenantId") UUID tenantId);
 
     @Query("SELECT new org.thingsboard.server.common.data.asset.AssetProfileInfo(a.id, a.tenantId, a.name, a.image, a.defaultDashboardId) " +
             "FROM AssetProfileEntity a " +
-            "WHERE a.tenantId = :tenantId AND a.isDefault = 1")
+            "WHERE a.tenantId = :tenantId AND a.isDefault = true")
     AssetProfileInfo findDefaultAssetProfileInfo(@Param("tenantId") UUID tenantId);
 
     AssetProfileEntity findByTenantIdAndName(UUID id, String profileName);

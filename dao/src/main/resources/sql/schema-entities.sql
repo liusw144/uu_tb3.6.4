@@ -1,219 +1,213 @@
+--
+-- Copyright © 2016-2024 The Thingsboard Authors
+--
+-- Licensed under the Apache License, Version 2.0 (the "License");
+-- you may not use this file except in compliance with the License.
+-- You may obtain a copy of the License at
+--
+--     http://www.apache.org/licenses/LICENSE-2.0
+--
+-- Unless required by applicable law or agreed to in writing, software
+-- distributed under the License is distributed on an "AS IS" BASIS,
+-- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-- See the License for the specific language governing permissions and
+-- limitations under the License.
+--
 
 CREATE TABLE IF NOT EXISTS tb_schema_settings
 (
     schema_version bigint NOT NULL,
     CONSTRAINT tb_schema_settings_pkey PRIMARY KEY (schema_version)
 );
--- STATEMENT --
+
+CREATE OR REPLACE PROCEDURE insert_tb_schema_settings()
+    LANGUAGE plpgsql AS
+$$
+BEGIN
+    IF (SELECT COUNT(*) FROM tb_schema_settings) = 0 THEN
+        INSERT INTO tb_schema_settings (schema_version) VALUES (3006004);
+    END IF;
+END;
+$$;
+
+call insert_tb_schema_settings();
 
 CREATE TABLE IF NOT EXISTS admin_settings (
-    id varchar(36) NOT NULL,
-    tenant_id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT admin_settings_pkey PRIMARY KEY,
+    tenant_id uuid NOT NULL,
     created_time bigint NOT NULL,
-    json_value LONGTEXT,
-    `key` varchar(255),
-    PRIMARY KEY (`id`)
+    json_value varchar,
+    key varchar(255)
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS alarm (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT alarm_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     ack_ts bigint,
     clear_ts bigint,
-    additional_info LONGTEXT,
+    additional_info varchar,
     end_ts bigint,
-    originator_id VARCHAR(36),
+    originator_id uuid,
     originator_type integer,
-    propagate TINYINT(1),
+    propagate boolean,
     severity varchar(255),
     start_ts bigint,
     assign_ts bigint DEFAULT 0,
-    assignee_id VARCHAR(36),
-    tenant_id VARCHAR(36),
-    customer_id VARCHAR(36),
-    propagate_relation_types LONGTEXT,
+    assignee_id uuid,
+    tenant_id uuid,
+    customer_id uuid,
+    propagate_relation_types varchar,
     type varchar(255),
-    propagate_to_owner TINYINT(1),
-    propagate_to_tenant TINYINT(1),
-    acknowledged TINYINT(1),
-    cleared TINYINT(1),
-    PRIMARY KEY (id)
+    propagate_to_owner boolean,
+    propagate_to_tenant boolean,
+    acknowledged boolean,
+    cleared boolean
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS alarm_comment (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL,
     created_time bigint NOT NULL,
-    alarm_id varchar(36) NOT NULL,
-    user_id varchar(36),
+    alarm_id uuid NOT NULL,
+    user_id uuid,
     type varchar(255) NOT NULL,
-    `comment` text,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
+    comment varchar(10000),
+    CONSTRAINT fk_alarm_comment_alarm_id FOREIGN KEY (alarm_id) REFERENCES alarm(id) ON DELETE CASCADE
+) PARTITION BY RANGE (created_time);
 
 CREATE TABLE IF NOT EXISTS entity_alarm (
-    tenant_id varchar(36) NOT NULL,
+    tenant_id uuid NOT NULL,
     entity_type varchar(32),
-    entity_id varchar(36) NOT NULL,
+    entity_id uuid NOT NULL,
     created_time bigint NOT NULL,
     alarm_type varchar(255) NOT NULL,
-    customer_id varchar(36),
-    alarm_id varchar(36),
-    PRIMARY KEY (entity_id, alarm_id)
+    customer_id uuid,
+    alarm_id uuid,
+    CONSTRAINT entity_alarm_pkey PRIMARY KEY (entity_id, alarm_id),
+    CONSTRAINT fk_entity_alarm_id FOREIGN KEY (alarm_id) REFERENCES alarm(id) ON DELETE CASCADE
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS audit_log (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL,
     created_time bigint NOT NULL,
-    tenant_id varchar(36),
-    customer_id varchar(36),
-    entity_id varchar(36),
+    tenant_id uuid,
+    customer_id uuid,
+    entity_id uuid,
     entity_type varchar(255),
     entity_name varchar(255),
-    user_id varchar(36),
+    user_id uuid,
     user_name varchar(255),
     action_type varchar(255),
-    action_data MEDIUMTEXT,
+    action_data varchar(1000000),
     action_status varchar(255),
-    action_failure_details MEDIUMTEXT,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
-
+    action_failure_details varchar(1000000)
+) PARTITION BY RANGE (created_time);
 
 CREATE TABLE IF NOT EXISTS attribute_kv (
-  entity_type varchar(200),
-  entity_id varchar(36),
-  attribute_type varchar(200),
-  attribute_key varchar(200),
-  bool_v TINYINT(1),
-  str_v LONGTEXT,
+  entity_type varchar(255),
+  entity_id uuid,
+  attribute_type varchar(255),
+  attribute_key varchar(255),
+  bool_v boolean,
+  str_v varchar(10000000),
   long_v bigint,
-  dbl_v DOUBLE,
+  dbl_v double precision,
   json_v json,
   last_update_ts bigint,
-  PRIMARY KEY (entity_type, entity_id, attribute_type, attribute_key)
+  CONSTRAINT attribute_kv_pkey PRIMARY KEY (entity_type, entity_id, attribute_type, attribute_key)
 );
--- STATEMENT --
 
--- ----------------------------
--- 后续要对clazz创建外键
--- ----------------------------
 CREATE TABLE IF NOT EXISTS component_descriptor (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT component_descriptor_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     actions varchar(255),
-    clazz varchar(255),
-    configuration_descriptor LONGTEXT,
+    clazz varchar UNIQUE,
+    configuration_descriptor varchar,
     configuration_version int DEFAULT 0,
     name varchar(255),
     scope varchar(255),
     type varchar(255),
     clustering_mode varchar(255),
-    has_queue_name TINYINT(1) DEFAULT '0',
-    UNIQUE INDEX `unique_clazz`(`clazz`),
-    PRIMARY KEY (id)
+    has_queue_name boolean DEFAULT false
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS customer (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT customer_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
-    address LONGTEXT,
-    address2 LONGTEXT,
+    additional_info varchar,
+    address varchar,
+    address2 varchar,
     city varchar(255),
     country varchar(255),
     email varchar(255),
     phone varchar(255),
     state varchar(255),
-    tenant_id varchar(36),
+    tenant_id uuid,
     title varchar(255),
     zip varchar(255),
-    external_id varchar(36),
-    PRIMARY KEY(id),
+    external_id uuid,
     CONSTRAINT customer_external_id_unq_key UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS dashboard (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT dashboard_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    configuration LONGTEXT,
-    assigned_customers MEDIUMTEXT,
-    tenant_id varchar(36),
+    configuration varchar,
+    assigned_customers varchar(1000000),
+    tenant_id uuid,
     title varchar(255),
-    mobile_hide TINYINT(1) DEFAULT '0',
+    mobile_hide boolean DEFAULT false,
     mobile_order int,
-    image MEDIUMTEXT,
-    external_id varchar(36),
-    PRIMARY KEY(id),
+    image varchar(1000000),
+    external_id uuid,
     CONSTRAINT dashboard_external_id_unq_key UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS rule_chain (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT rule_chain_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
-    configuration LONGTEXT,
+    additional_info varchar,
+    configuration varchar(10000000),
     name varchar(255),
     type varchar(255),
-    first_rule_node_id varchar(36),
-    root TINYINT(1),
-    debug_mode TINYINT(1),
-    tenant_id varchar(36),
-    external_id varchar(36),
-     PRIMARY KEY(id),
-     CONSTRAINT rule_chain_external_id_unq_key UNIQUE (tenant_id, external_id)
+    first_rule_node_id uuid,
+    root boolean,
+    debug_mode boolean,
+    tenant_id uuid,
+    external_id uuid,
+    CONSTRAINT rule_chain_external_id_unq_key UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS rule_node (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT rule_node_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    rule_chain_id varchar(36),
-    additional_info LONGTEXT,
+    rule_chain_id uuid,
+    additional_info varchar,
     configuration_version int DEFAULT 0,
-    configuration LONGTEXT,
+    configuration varchar(10000000),
     type varchar(255),
     name varchar(255),
-    debug_mode TINYINT(1),
-    singleton_mode TINYINT(1),
+    debug_mode boolean,
+    singleton_mode boolean,
     queue_name varchar(255),
-    external_id varchar(36),
-    PRIMARY KEY (id)
+    external_id uuid
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS rule_node_state (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT rule_node_state_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    rule_node_id varchar(36) NOT NULL,
+    rule_node_id uuid NOT NULL,
     entity_type varchar(32) NOT NULL,
-    entity_id varchar(36) NOT NULL,
-    state_data MEDIUMTEXT NOT NULL,
-    PRIMARY KEY(id),
+    entity_id uuid NOT NULL,
+    state_data varchar(16384) NOT NULL,
     CONSTRAINT rule_node_state_unq_key UNIQUE (rule_node_id, entity_id),
     CONSTRAINT fk_rule_node_state_node_id FOREIGN KEY (rule_node_id) REFERENCES rule_node(id) ON DELETE CASCADE
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS ota_package (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT ota_package_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    tenant_id varchar(36) NOT NULL,
-    device_profile_id varchar(36) ,
+    tenant_id uuid NOT NULL,
+    device_profile_id uuid ,
     type varchar(32) NOT NULL,
     title varchar(255) NOT NULL,
     version varchar(255) NOT NULL,
@@ -223,96 +217,83 @@ CREATE TABLE IF NOT EXISTS ota_package (
     content_type varchar(255),
     checksum_algorithm varchar(32),
     checksum varchar(1020),
-    data longblob,
+    data oid,
     data_size bigint,
-    additional_info LONGTEXT,
-    PRIMARY KEY(id),
+    additional_info varchar,
     CONSTRAINT ota_package_tenant_title_version_unq_key UNIQUE (tenant_id, title, version)
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS queue (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT queue_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    tenant_id varchar(36),
+    tenant_id uuid,
     name varchar(255),
     topic varchar(255),
     poll_interval int,
     partitions int,
-    consumer_per_partition TINYINT(1),
+    consumer_per_partition boolean,
     pack_processing_timeout bigint,
     submit_strategy varchar(255),
     processing_strategy varchar(255),
-    additional_info LONGTEXT,
-    PRIMARY KEY (id)
+    additional_info varchar
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS asset_profile (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT asset_profile_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     name varchar(255),
-    image MEDIUMTEXT,
-    description LONGTEXT,
-    is_default TINYINT(1),
-    tenant_id varchar(36),
-    default_rule_chain_id varchar(36),
-    default_dashboard_id varchar(36),
+    image varchar(1000000),
+    description varchar,
+    is_default boolean,
+    tenant_id uuid,
+    default_rule_chain_id uuid,
+    default_dashboard_id uuid,
     default_queue_name varchar(255),
-    default_edge_rule_chain_id varchar(36),
-    external_id varchar(36),
-    PRIMARY KEY (id),
+    default_edge_rule_chain_id uuid,
+    external_id uuid,
     CONSTRAINT asset_profile_name_unq_key UNIQUE (tenant_id, name),
     CONSTRAINT asset_profile_external_id_unq_key UNIQUE (tenant_id, external_id),
     CONSTRAINT fk_default_rule_chain_asset_profile FOREIGN KEY (default_rule_chain_id) REFERENCES rule_chain(id),
     CONSTRAINT fk_default_dashboard_asset_profile FOREIGN KEY (default_dashboard_id) REFERENCES dashboard(id),
     CONSTRAINT fk_default_edge_rule_chain_asset_profile FOREIGN KEY (default_edge_rule_chain_id) REFERENCES rule_chain(id)
     );
--- STATEMENT --
-
-
 
 CREATE TABLE IF NOT EXISTS asset (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT asset_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
-    customer_id varchar(36),
-    asset_profile_id varchar(36) NOT NULL,
+    additional_info varchar,
+    customer_id uuid,
+    asset_profile_id uuid NOT NULL,
     name varchar(255),
     label varchar(255),
-    tenant_id varchar(36),
+    tenant_id uuid,
     type varchar(255),
-    external_id varchar(36),
-     PRIMARY KEY (id),
-     CONSTRAINT asset_name_unq_key UNIQUE (tenant_id, name),
+    external_id uuid,
+    CONSTRAINT asset_name_unq_key UNIQUE (tenant_id, name),
     CONSTRAINT asset_external_id_unq_key UNIQUE (tenant_id, external_id),
     CONSTRAINT fk_asset_profile FOREIGN KEY (asset_profile_id) REFERENCES asset_profile(id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS device_profile (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT device_profile_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     name varchar(255),
     type varchar(255),
-    image MEDIUMTEXT,
+    image varchar(1000000),
     transport_type varchar(255),
     provision_type varchar(255),
-    profile_data json,
-    description LONGTEXT,
-    is_default TINYINT(1),
-    tenant_id varchar(36),
-    firmware_id varchar(36),
-    software_id varchar(36),
-    default_rule_chain_id varchar(36),
-    default_dashboard_id varchar(36),
+    profile_data jsonb,
+    description varchar,
+    is_default boolean,
+    tenant_id uuid,
+    firmware_id uuid,
+    software_id uuid,
+    default_rule_chain_id uuid,
+    default_dashboard_id uuid,
     default_queue_name varchar(255),
-    provision_device_key varchar(255),
-    default_edge_rule_chain_id varchar(36),
-    external_id varchar(36),
-    PRIMARY KEY (id),
+    provision_device_key varchar,
+    default_edge_rule_chain_id uuid,
+    external_id uuid,
     CONSTRAINT device_profile_name_unq_key UNIQUE (tenant_id, name),
     CONSTRAINT device_provision_key_unq_key UNIQUE (provision_device_key),
     CONSTRAINT device_profile_external_id_unq_key UNIQUE (tenant_id, external_id),
@@ -322,230 +303,162 @@ CREATE TABLE IF NOT EXISTS device_profile (
     CONSTRAINT fk_software_device_profile FOREIGN KEY (software_id) REFERENCES ota_package(id),
     CONSTRAINT fk_default_edge_rule_chain_device_profile FOREIGN KEY (default_edge_rule_chain_id) REFERENCES rule_chain(id)
 );
--- STATEMENT --
 
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname = 'fk_device_profile_ota_package') THEN
+            ALTER TABLE ota_package
+                ADD CONSTRAINT fk_device_profile_ota_package
+                    FOREIGN KEY (device_profile_id) REFERENCES device_profile (id)
+                        ON DELETE CASCADE;
+        END IF;
+    END;
+$$;
 
-CREATE TABLE IF NOT EXISTS yys_product (
-    prod_id bigint NOT NULL,
-    prod_name varchar(255),
-    prod_company varchar(255),
-    prod_model varchar(255),
-    prod_kind varchar(255),
-    prod_type varchar(255),
-    net_type varchar(255),
-    net_connect_type varchar(255),
-    transport_protocol varchar(255),
-    prod_desc varchar(255),
-    prod_pic varchar(255),
-    created_by varchar(255),
-    created_time bigint,
-    updated_by varchar(255),
-    updated_time bigint,
-    publish_staus varchar(255),
-    cert_way varchar(255),
-    remark varchar(255),
-    customer_id varchar(36),
-    tenant_id varchar(36),
-    PRIMARY KEY (prod_id)
-);
--- STATEMENT --
-
-CREATE TABLE IF NOT EXISTS yys_product_kind (
-    prod_kind_id bigint NOT NULL,
-    kind_name varchar(255),
-    root_level int,
-    father_kind varchar(255),
-    kind_idx int,
-    updated_by varchar(255),
-    updated_time bigint,
-    created_by varchar(255),
-    created_time bigint,
-    remark varchar(255),
-    PRIMARY KEY (prod_kind_id)
-);
--- STATEMENT --
-
-CREATE TABLE IF NOT EXISTS yys_product_manufactor (
-    prod_manufactor_id bigint NOT NULL,
-    company_name varchar(255),
-    company_address varchar(255),
-    company_contact varchar(255),
-    contact_phone varchar(255),
-    contact_wechat varchar(255),
-    company_desc varchar(255),
-    updated_by varchar(255),
-    updated_time bigint,
-    created_by varchar(255),
-    created_time bigint,
-    remark varchar(255),
-    PRIMARY KEY (prod_manufactor_id)
-);
--- STATEMENT --
+-- We will use one-to-many relation in the first release and extend this feature in case of user requests
+-- CREATE TABLE IF NOT EXISTS device_profile_firmware (
+--     device_profile_id uuid NOT NULL,
+--     firmware_id uuid NOT NULL,
+--     CONSTRAINT device_profile_firmware_unq_key UNIQUE (device_profile_id, firmware_id),
+--     CONSTRAINT fk_device_profile_firmware_device_profile FOREIGN KEY (device_profile_id) REFERENCES device_profile(id) ON DELETE CASCADE,
+--     CONSTRAINT fk_device_profile_firmware_firmware FOREIGN KEY (firmware_id) REFERENCES firmware(id) ON DELETE CASCADE,
+-- );
 
 CREATE TABLE IF NOT EXISTS device (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT device_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
-    customer_id varchar(36),
-    device_profile_id varchar(36) NOT NULL,
-    device_data json,
+    additional_info varchar,
+    customer_id uuid,
+    device_profile_id uuid NOT NULL,
+    device_data jsonb,
     type varchar(255),
     name varchar(255),
     label varchar(255),
-    tenant_id varchar(36),
-    firmware_id varchar(36),
-    software_id varchar(36),
-    external_id varchar(36),
-    prod_id varchar(36),
-    PRIMARY KEY (id),
+    tenant_id uuid,
+    firmware_id uuid,
+    software_id uuid,
+    external_id uuid,
     CONSTRAINT device_name_unq_key UNIQUE (tenant_id, name),
     CONSTRAINT device_external_id_unq_key UNIQUE (tenant_id, external_id),
     CONSTRAINT fk_device_profile FOREIGN KEY (device_profile_id) REFERENCES device_profile(id),
     CONSTRAINT fk_firmware_device FOREIGN KEY (firmware_id) REFERENCES ota_package(id),
     CONSTRAINT fk_software_device FOREIGN KEY (software_id) REFERENCES ota_package(id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS device_credentials (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT device_credentials_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    credentials_id varchar(255),
+    credentials_id varchar,
     credentials_type varchar(255),
-    credentials_value LONGTEXT,
-    device_id varchar(36),
-    PRIMARY KEY (id),
+    credentials_value varchar,
+    device_id uuid,
     CONSTRAINT device_credentials_id_unq_key UNIQUE (credentials_id),
     CONSTRAINT device_credentials_device_id_unq_key UNIQUE (device_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS rule_node_debug_event (
-    id varchar(36) NOT NULL,
-    tenant_id varchar(36) NOT NULL ,
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL ,
     ts bigint NOT NULL,
-    entity_id varchar(36) NOT NULL,
-    service_id LONGTEXT,
-    e_type LONGTEXT,
-    e_entity_id varchar(36),
-    e_entity_type LONGTEXT,
-    e_msg_id varchar(36),
-    e_msg_type LONGTEXT,
-    e_data_type LONGTEXT,
-    e_relation_type LONGTEXT,
-    e_data LONGTEXT,
-    e_metadata LONGTEXT,
-    e_error LONGTEXT,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
-
+    entity_id uuid NOT NULL,
+    service_id varchar,
+    e_type varchar,
+    e_entity_id uuid,
+    e_entity_type varchar,
+    e_msg_id uuid,
+    e_msg_type varchar,
+    e_data_type varchar,
+    e_relation_type varchar,
+    e_data varchar,
+    e_metadata varchar,
+    e_error varchar
+) PARTITION BY RANGE (ts);
 
 CREATE TABLE IF NOT EXISTS rule_chain_debug_event (
-    id varchar(36) NOT NULL,
-    tenant_id varchar(36) NOT NULL,
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
     ts bigint NOT NULL,
-    entity_id varchar(36) NOT NULL,
-    service_id LONGTEXT NOT NULL,
-    e_message LONGTEXT,
-    e_error LONGTEXT,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
-
+    entity_id uuid NOT NULL,
+    service_id varchar NOT NULL,
+    e_message varchar,
+    e_error varchar
+) PARTITION BY RANGE (ts);
 
 CREATE TABLE IF NOT EXISTS stats_event (
-    id varchar(36) NOT NULL,
-    tenant_id varchar(36) NOT NULL,
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
     ts bigint NOT NULL,
-    entity_id varchar(36) NOT NULL,
-    service_id LONGTEXT NOT NULL,
+    entity_id uuid NOT NULL,
+    service_id varchar NOT NULL,
     e_messages_processed bigint NOT NULL,
-    e_errors_occurred bigint NOT NULL,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
-
+    e_errors_occurred bigint NOT NULL
+) PARTITION BY RANGE (ts);
 
 CREATE TABLE IF NOT EXISTS lc_event (
-    id varchar(36) NOT NULL,
-    tenant_id varchar(36) NOT NULL,
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
     ts bigint NOT NULL,
-    entity_id varchar(36) NOT NULL,
-    service_id LONGTEXT NOT NULL,
-    e_type LONGTEXT NOT NULL,
-    e_success TINYINT(1) NOT NULL,
-    e_error LONGTEXT,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
-
+    entity_id uuid NOT NULL,
+    service_id varchar NOT NULL,
+    e_type varchar NOT NULL,
+    e_success boolean NOT NULL,
+    e_error varchar
+) PARTITION BY RANGE (ts);
 
 CREATE TABLE IF NOT EXISTS error_event (
-    id varchar(36) NOT NULL,
-    tenant_id varchar(36) NOT NULL,
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
     ts bigint NOT NULL,
-    entity_id varchar(36) NOT NULL,
-    service_id LONGTEXT NOT NULL,
-    e_method LONGTEXT NOT NULL,
-    e_error LONGTEXT,
-    PRIMARY KEY (id)
-);
--- STATEMENT --
+    entity_id uuid NOT NULL,
+    service_id varchar NOT NULL,
+    e_method varchar NOT NULL,
+    e_error varchar
+) PARTITION BY RANGE (ts);
 
 CREATE TABLE IF NOT EXISTS relation (
-    from_id varchar(36),
-    from_type varchar(100),
-    to_id varchar(36),
-    to_type varchar(100),
-    relation_type_group varchar(200),
-    relation_type varchar(100),
-    additional_info LONGTEXT,
-    PRIMARY KEY (from_id, from_type, relation_type_group, relation_type, to_id, to_type)
+    from_id uuid,
+    from_type varchar(255),
+    to_id uuid,
+    to_type varchar(255),
+    relation_type_group varchar(255),
+    relation_type varchar(255),
+    additional_info varchar,
+    CONSTRAINT relation_pkey PRIMARY KEY (from_id, from_type, relation_type_group, relation_type, to_id, to_type)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS tb_user (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT tb_user_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
+    additional_info varchar,
     authority varchar(255),
-    customer_id varchar(36),
-    email varchar(255),
+    customer_id uuid,
+    email varchar(255) UNIQUE,
     first_name varchar(255),
     last_name varchar(255),
     phone varchar(255),
-    tenant_id varchar(36),
-    UNIQUE INDEX `unique_email`(`email`),
-    PRIMARY KEY (id)
+    tenant_id uuid
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS tenant_profile (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT tenant_profile_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     name varchar(255),
-    profile_data json,
-    description LONGTEXT,
-    is_default TINYINT(1),
-    isolated_tb_core TINYINT(1),
-    isolated_tb_rule_engine TINYINT(1),
-    UNIQUE INDEX `unique_name`(`name`),
-    PRIMARY KEY (id)
+    profile_data jsonb,
+    description varchar,
+    is_default boolean,
+    isolated_tb_core boolean,
+    isolated_tb_rule_engine boolean,
+    CONSTRAINT tenant_profile_name_unq_key UNIQUE (name)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS tenant (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT tenant_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
-    tenant_profile_id varchar(36) NOT NULL,
-    address LONGTEXT,
-    address2 LONGTEXT,
+    additional_info varchar,
+    tenant_profile_id uuid NOT NULL,
+    address varchar,
+    address2 varchar,
     city varchar(255),
     country varchar(255),
     email varchar(255),
@@ -554,137 +467,108 @@ CREATE TABLE IF NOT EXISTS tenant (
     state varchar(255),
     title varchar(255),
     zip varchar(255),
-    PRIMARY KEY (id),
     CONSTRAINT fk_tenant_profile FOREIGN KEY (tenant_profile_id) REFERENCES tenant_profile(id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS user_credentials (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT user_credentials_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     activate_token varchar(255) UNIQUE,
-    enabled TINYINT(1),
+    enabled boolean,
     password varchar(255),
     reset_token varchar(255) UNIQUE,
-    user_id varchar(36) UNIQUE,
-    additional_info LONGTEXT,
-    UNIQUE INDEX `unique_a_token`(`activate_token`),
-    UNIQUE INDEX `unique_r_token`(`reset_token`),
-    UNIQUE INDEX `unique_uid`(`user_id`),
-    PRIMARY KEY (id)
+    user_id uuid UNIQUE,
+    additional_info varchar DEFAULT '{}'
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS widget_type (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT widget_type_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     fqn varchar(512),
-    descriptor longtext,
+    descriptor varchar(1000000),
     name varchar(255),
-    tenant_id varchar(36),
-    image MEDIUMTEXT,
-    deprecated TINYINT(1) NOT NULL DEFAULT '0',
+    tenant_id uuid,
+    image varchar(1000000),
+    deprecated boolean NOT NULL DEFAULT false,
     description varchar(1024),
-    tags text,
-    external_id varchar(36),
-    PRIMARY KEY (id),
-    UNIQUE INDEX `uq_widget_type_fqn`(tenant_id, fqn),
-    UNIQUE INDEX  `widget_type_external_id_unq_key` (tenant_id, external_id)
+    tags text[],
+    external_id uuid,
+    CONSTRAINT uq_widget_type_fqn UNIQUE (tenant_id, fqn),
+    CONSTRAINT widget_type_external_id_unq_key UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS widgets_bundle (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT widgets_bundle_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     alias varchar(255),
-    tenant_id varchar(36),
+    tenant_id uuid,
     title varchar(255),
-    image MEDIUMTEXT,
+    image varchar(1000000),
     description varchar(1024),
     widgets_bundle_order int,
-    external_id varchar(36),
-    PRIMARY KEY (id),
-    UNIQUE INDEX `uq_widgets_bundle_alias`(tenant_id, alias),
-    UNIQUE INDEX `widgets_bundle_external_id_unq_key`(tenant_id, external_id)
+    external_id uuid,
+    CONSTRAINT uq_widgets_bundle_alias UNIQUE (tenant_id, alias),
+    CONSTRAINT widgets_bundle_external_id_unq_key UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS widgets_bundle_widget (
-    widgets_bundle_id varchar(36) NOT NULL,
-    widget_type_id varchar(36) NOT NULL,
+    widgets_bundle_id uuid NOT NULL,
+    widget_type_id uuid NOT NULL,
     widget_type_order int NOT NULL DEFAULT 0,
-    PRIMARY KEY (widgets_bundle_id, widget_type_id),
+    CONSTRAINT widgets_bundle_widget_pkey PRIMARY KEY (widgets_bundle_id, widget_type_id),
     CONSTRAINT fk_widgets_bundle FOREIGN KEY (widgets_bundle_id) REFERENCES widgets_bundle(id) ON DELETE CASCADE,
     CONSTRAINT fk_widget_type FOREIGN KEY (widget_type_id) REFERENCES widget_type(id) ON DELETE CASCADE
 );
--- STATEMENT --
 
-/*
-CONSTRAINT entity_view_external_id_unq_key UNIQUE (tenant_id, external_id)
-*/
 CREATE TABLE IF NOT EXISTS entity_view (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT entity_view_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    entity_id varchar(36),
+    entity_id uuid,
     entity_type varchar(255),
-    tenant_id varchar(36),
-    customer_id varchar(36),
+    tenant_id uuid,
+    customer_id uuid,
     type varchar(255),
     name varchar(255),
-    `keys` LONGTEXT,
+    keys varchar(10000000),
     start_ts bigint,
     end_ts bigint,
-    additional_info LONGTEXT,
-    external_id varchar(36),
-    PRIMARY KEY (id),
-    UNIQUE INDEX `entity_view_external_id_unq_key`(tenant_id, external_id)
+    additional_info varchar,
+    external_id uuid,
+    CONSTRAINT entity_view_external_id_unq_key UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS ts_kv_latest
 (
-    entity_id varchar(36) NOT NULL,
-    `key` int NOT NULL,
-    ts bigint NOT NULL,
-    bool_v TINYINT(1),
-    str_v LONGTEXT,
-    long_v bigint,
-    dbl_v DOUBLE,
-    json_v json,
-    PRIMARY KEY (entity_id, `key`)
+    entity_id uuid   NOT NULL,
+    key       int    NOT NULL,
+    ts        bigint NOT NULL,
+    bool_v    boolean,
+    str_v     varchar(10000000),
+    long_v    bigint,
+    dbl_v     double precision,
+    json_v    json,
+    CONSTRAINT ts_kv_latest_pkey PRIMARY KEY (entity_id, key)
 );
--- STATEMENT --
-
-
 
 CREATE TABLE IF NOT EXISTS ts_kv_dictionary
 (
-    `key` varchar(255) NOT NULL,
-    key_id int NOT NULL AUTO_INCREMENT,
-    PRIMARY KEY (`key`),
-    UNIQUE KEY ts_kv_dictionary_key_id_unq (key_id)
+    key    varchar(255) NOT NULL,
+    key_id serial UNIQUE,
+    CONSTRAINT ts_key_id_pkey PRIMARY KEY (key)
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS oauth2_params (
-    id varchar(36) NOT NULL,
-    enabled TINYINT(1),
-    tenant_id varchar(36),
-    created_time bigint NOT NULL,
-    PRIMARY KEY (id)
+    id uuid NOT NULL CONSTRAINT oauth2_params_pkey PRIMARY KEY,
+    enabled boolean,
+    tenant_id uuid,
+    created_time bigint NOT NULL
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS oauth2_registration (
-    id varchar(36) NOT NULL,
-    oauth2_params_id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT oauth2_registration_pkey PRIMARY KEY,
+    oauth2_params_id uuid NOT NULL,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
+    additional_info varchar,
     client_id varchar(255),
     client_secret varchar(2048),
     authorization_uri varchar(255),
@@ -697,8 +581,8 @@ CREATE TABLE IF NOT EXISTS oauth2_registration (
     client_authentication_method varchar(255),
     login_button_label varchar(255),
     login_button_icon varchar(255),
-    allow_user_creation TINYINT(1),
-    activate_user TINYINT(1),
+    allow_user_creation boolean,
+    activate_user boolean,
     type varchar(31),
     basic_email_attribute_key varchar(31),
     basic_first_name_attribute_key varchar(31),
@@ -707,47 +591,38 @@ CREATE TABLE IF NOT EXISTS oauth2_registration (
     basic_tenant_name_pattern varchar(255),
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
-    basic_always_full_screen TINYINT(1),
+    basic_always_full_screen boolean,
     custom_url varchar(255),
     custom_username varchar(255),
     custom_password varchar(255),
-    custom_send_token TINYINT(1),
-    PRIMARY KEY (id),
+    custom_send_token boolean,
     CONSTRAINT fk_registration_oauth2_params FOREIGN KEY (oauth2_params_id) REFERENCES oauth2_params(id) ON DELETE CASCADE
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS oauth2_domain (
-    id varchar(36) NOT NULL,
-    oauth2_params_id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT oauth2_domain_pkey PRIMARY KEY,
+    oauth2_params_id uuid NOT NULL,
     created_time bigint NOT NULL,
     domain_name varchar(255),
     domain_scheme varchar(31),
-    PRIMARY KEY (id),
     CONSTRAINT fk_domain_oauth2_params FOREIGN KEY (oauth2_params_id) REFERENCES oauth2_params(id) ON DELETE CASCADE,
-    unique index  `oauth2_domain_unq_key` (oauth2_params_id, domain_name, domain_scheme)
+    CONSTRAINT oauth2_domain_unq_key UNIQUE (oauth2_params_id, domain_name, domain_scheme)
 );
--- STATEMENT --
-
-
 
 CREATE TABLE IF NOT EXISTS oauth2_mobile (
-    id varchar(36) NOT NULL,
-    oauth2_params_id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT oauth2_mobile_pkey PRIMARY KEY,
+    oauth2_params_id uuid NOT NULL,
     created_time bigint NOT NULL,
     pkg_name varchar(255),
     app_secret varchar(2048),
-    PRIMARY KEY (id),
     CONSTRAINT fk_mobile_oauth2_params FOREIGN KEY (oauth2_params_id) REFERENCES oauth2_params(id) ON DELETE CASCADE,
-    unique index  `oauth2_mobile_unq_key` (oauth2_params_id, pkg_name)
+    CONSTRAINT oauth2_mobile_unq_key UNIQUE (oauth2_params_id, pkg_name)
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS oauth2_client_registration_template (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT oauth2_client_registration_template_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
+    additional_info varchar,
     provider_id varchar(255),
     authorization_uri varchar(255),
     token_uri varchar(255),
@@ -764,23 +639,20 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_template (
     basic_tenant_name_pattern varchar(255),
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
-    basic_always_full_screen TINYINT(1),
-    comment LONGTEXT,
+    basic_always_full_screen boolean,
+    comment varchar,
     login_button_icon varchar(255),
     login_button_label varchar(255),
     help_link varchar(255),
-    PRIMARY KEY (id),
-    unique index  `oauth2_template_provider_id_unq_key` (provider_id)
+    CONSTRAINT oauth2_template_provider_id_unq_key UNIQUE (provider_id)
 );
--- STATEMENT --
-
 
 -- Deprecated
 CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
-    id varchar(36) NOT NULL,
-    enabled TINYINT(1),
+    id uuid NOT NULL CONSTRAINT oauth2_client_registration_info_pkey PRIMARY KEY,
+    enabled boolean,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
+    additional_info varchar,
     client_id varchar(255),
     client_secret varchar(255),
     authorization_uri varchar(255),
@@ -792,8 +664,8 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
     client_authentication_method varchar(255),
     login_button_label varchar(255),
     login_button_icon varchar(255),
-    allow_user_creation TINYINT(1),
-    activate_user TINYINT(1),
+    allow_user_creation boolean,
+    activate_user boolean,
     type varchar(31),
     basic_email_attribute_key varchar(31),
     basic_first_name_attribute_key varchar(31),
@@ -802,250 +674,214 @@ CREATE TABLE IF NOT EXISTS oauth2_client_registration_info (
     basic_tenant_name_pattern varchar(255),
     basic_customer_name_pattern varchar(255),
     basic_default_dashboard_name varchar(255),
-    basic_always_full_screen TINYINT(1),
+    basic_always_full_screen boolean,
     custom_url varchar(255),
     custom_username varchar(255),
     custom_password varchar(255),
-    custom_send_token TINYINT(1),
-    PRIMARY KEY (id)
+    custom_send_token boolean
 );
--- STATEMENT --
 
 -- Deprecated
 CREATE TABLE IF NOT EXISTS oauth2_client_registration (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT oauth2_client_registration_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
     domain_name varchar(255),
     domain_scheme varchar(31),
-    client_registration_info_id varchar(36),
-    PRIMARY KEY (id)
+    client_registration_info_id uuid
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS api_usage_state (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT usage_record_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    tenant_id varchar(36),
+    tenant_id uuid,
     entity_type varchar(32),
-    entity_id varchar(36),
+    entity_id uuid,
     transport varchar(32),
     db_storage varchar(32),
     re_exec varchar(32),
     js_exec varchar(32),
+    tbel_exec varchar(32),
     email_exec varchar(32),
     sms_exec varchar(32),
     alarm_exec varchar(32),
-    tbel_exec varchar(32),
-    PRIMARY KEY (id),
-    unique index  `api_usage_state_unq_key` (tenant_id, entity_id)
+    CONSTRAINT api_usage_state_unq_key UNIQUE (tenant_id, entity_id)
 );
--- STATEMENT --
 
-/*
-    CONSTRAINT resource_unq_key UNIQUE (tenant_id, resource_type, resource_key)
-*/
 CREATE TABLE IF NOT EXISTS resource (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT resource_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    tenant_id varchar(36) NOT NULL,
+    tenant_id uuid NOT NULL,
     title varchar(255) NOT NULL,
     resource_type varchar(32) NOT NULL,
     resource_key varchar(255) NOT NULL,
     search_text varchar(255),
     file_name varchar(255) NOT NULL,
-    data longblob,
-    etag LONGTEXT,
-    descriptor LONGTEXT,
-    preview longblob,
-    is_public TINYINT(1) DEFAULT '1',
-    public_resource_key varchar(32),
-    external_id varchar(36),
-    PRIMARY KEY (id),
-    unique index  `resource_unq_key`  (tenant_id, resource_type, resource_key),
-    unique index  `resource_public_key_unq_key` (public_resource_key)
+    data bytea,
+    etag varchar,
+    descriptor varchar,
+    preview bytea,
+    is_public boolean default true,
+    public_resource_key varchar(32) unique,
+    external_id uuid,
+    CONSTRAINT resource_unq_key UNIQUE (tenant_id, resource_type, resource_key)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS edge (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT edge_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    additional_info LONGTEXT,
-    customer_id varchar(36),
-    root_rule_chain_id varchar(36),
+    additional_info varchar,
+    customer_id uuid,
+    root_rule_chain_id uuid,
     type varchar(255),
     name varchar(255),
     label varchar(255),
     routing_key varchar(255),
     secret varchar(255),
-    tenant_id varchar(36),
-    PRIMARY KEY (id),
-    unique index  `edge_name_unq_key`  (tenant_id, name),
-    unique index  `edge_routing_key_unq_key`  (routing_key)
+    tenant_id uuid,
+    CONSTRAINT edge_name_unq_key UNIQUE (tenant_id, name),
+    CONSTRAINT edge_routing_key_unq_key UNIQUE (routing_key)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS edge_event (
-    seq_id BIGINT NOT NULL AUTO_INCREMENT,
-    id varchar(36) NOT NULL,
+    seq_id INT GENERATED ALWAYS AS IDENTITY,
+    id uuid NOT NULL,
     created_time bigint NOT NULL,
-    edge_id varchar(36),
+    edge_id uuid,
     edge_event_type varchar(255),
     edge_event_uid varchar(255),
-    entity_id varchar(36),
+    entity_id uuid,
     edge_event_action varchar(255),
-    body LONGTEXT,
-    tenant_id varchar(36),
-    ts bigint NOT NULL,
-    PRIMARY KEY (seq_id)
-);
--- STATEMENT --
+    body varchar(10000000),
+    tenant_id uuid,
+    ts bigint NOT NULL
+) PARTITION BY RANGE(created_time);
+ALTER TABLE IF EXISTS edge_event ALTER COLUMN seq_id SET CYCLE;
 
 CREATE TABLE IF NOT EXISTS rpc (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT rpc_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    tenant_id varchar(36) NOT NULL,
-    device_id varchar(36) NOT NULL,
+    tenant_id uuid NOT NULL,
+    device_id uuid NOT NULL,
     expiration_time bigint NOT NULL,
-    request LONGTEXT NOT NULL,
-    response LONGTEXT,
-    additional_info LONGTEXT,
-    status varchar(255) NOT NULL,
-    PRIMARY KEY (id)
+    request varchar(10000000) NOT NULL,
+    response varchar(10000000),
+    additional_info varchar(10000000),
+    status varchar(255) NOT NULL
 );
--- STATEMENT --
+
+CREATE OR REPLACE FUNCTION to_uuid(IN entity_id varchar, OUT uuid_id uuid) AS
+$$
+BEGIN
+    uuid_id := substring(entity_id, 8, 8) || '-' || substring(entity_id, 4, 4) || '-1' || substring(entity_id, 1, 3) ||
+               '-' || substring(entity_id, 16, 4) || '-' || substring(entity_id, 20, 12);
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE PROCEDURE cleanup_edge_events_by_ttl(IN ttl bigint, INOUT deleted bigint)
+    LANGUAGE plpgsql AS
+$$
+DECLARE
+    ttl_ts bigint;
+    ttl_deleted_count bigint DEFAULT 0;
+BEGIN
+    IF ttl > 0 THEN
+        ttl_ts := (EXTRACT(EPOCH FROM current_timestamp) * 1000 - ttl::bigint * 1000)::bigint;
+        EXECUTE format(
+                'WITH deleted AS (DELETE FROM edge_event WHERE ts < %L::bigint RETURNING *) SELECT count(*) FROM deleted', ttl_ts) into ttl_deleted_count;
+    END IF;
+    RAISE NOTICE 'Edge events removed by ttl: %', ttl_deleted_count;
+    deleted := ttl_deleted_count;
+END
+$$;
+
 
 CREATE TABLE IF NOT EXISTS user_auth_settings (
-    id varchar(36) NOT NULL,
+    id uuid NOT NULL CONSTRAINT user_auth_settings_pkey PRIMARY KEY,
     created_time bigint NOT NULL,
-    user_id varchar(36) NOT NULL,
-    two_fa_settings LONGTEXT,
-    PRIMARY KEY (id),
-    CONSTRAINT `fk_user_auth_settings_user_id` FOREIGN KEY (`user_id`) REFERENCES `tb_user` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
-  CONSTRAINT `user_auth_settings_user_id_key` UNIQUE (`user_id`)
+    user_id uuid UNIQUE NOT NULL CONSTRAINT fk_user_auth_settings_user_id REFERENCES tb_user(id),
+    two_fa_settings varchar
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS notification_target (
-    id VARChar(36) NOT NULL,
+    id UUID NOT NULL CONSTRAINT notification_target_pkey PRIMARY KEY,
     created_time BIGINT NOT NULL,
-    tenant_id VARChar(36) NOT NULL,
+    tenant_id UUID NOT NULL,
     name VARCHAR(255) NOT NULL,
-    configuration LONGTEXT NOT NULL,
-    external_id  VARCHAR(36) ,
-    PRIMARY KEY (id),
-    unique index  `uq_notification_target_name`  (tenant_id, name),
-    unique index  `uq_notification_target_external_id` (tenant_id, external_id)
+    configuration VARCHAR(10000) NOT NULL,
+    external_id UUID,
+    CONSTRAINT uq_notification_target_name UNIQUE (tenant_id, name),
+    CONSTRAINT uq_notification_target_external_id UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS notification_template (
-    id VARChar(36) NOT NULL,
+    id UUID NOT NULL CONSTRAINT notification_template_pkey PRIMARY KEY,
     created_time BIGINT NOT NULL,
-    tenant_id VARChar(36) NOT NULL,
+    tenant_id UUID NOT NULL,
     name VARCHAR(255) NOT NULL,
     notification_type VARCHAR(50) NOT NULL,
-    configuration LONGTEXT NOT NULL,
-    external_id  VARCHAR(36) ,
-    PRIMARY KEY (id),
-    unique index  `uq_notification_template_name`  (tenant_id, name),
-    unique index  `uq_notification_template_external_id` (tenant_id, external_id)
+    configuration VARCHAR(10000000) NOT NULL,
+    external_id UUID,
+    CONSTRAINT uq_notification_template_name UNIQUE (tenant_id, name),
+    CONSTRAINT uq_notification_template_external_id UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS notification_rule (
-    id VARChar(36) NOT NULL,
+    id UUID NOT NULL CONSTRAINT notification_rule_pkey PRIMARY KEY,
     created_time BIGINT NOT NULL,
-    tenant_id VARChar(36) NOT NULL,
+    tenant_id UUID NOT NULL,
     name VARCHAR(255) NOT NULL,
-    enabled TINYINT(1) NOT NULL DEFAULT '1',
-    template_id VARChar(36) NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT true,
+    template_id UUID NOT NULL CONSTRAINT fk_notification_rule_template_id REFERENCES notification_template(id),
     trigger_type VARCHAR(50) NOT NULL,
     trigger_config VARCHAR(1000) NOT NULL,
-    recipients_config text NOT NULL,
+    recipients_config VARCHAR(10000) NOT NULL,
     additional_config VARCHAR(255),
-    external_id  VARCHAR(36) ,
-    PRIMARY KEY (id),
-    CONSTRAINT `fk_notification_rule_template_id` FOREIGN KEY (`template_id`) REFERENCES notification_template(id) ON DELETE NO ACTION ON UPDATE NO ACTION,
-    UNIQUE index `uq_notification_rule_name`  (tenant_id, name),
-    UNIQUE index `uq_notification_rule_external_id` (tenant_id, external_id)
+    external_id UUID,
+    CONSTRAINT uq_notification_rule_name UNIQUE (tenant_id, name),
+    CONSTRAINT uq_notification_rule_external_id UNIQUE (tenant_id, external_id)
 );
--- STATEMENT --
 
 CREATE TABLE IF NOT EXISTS notification_request (
-    id VARChar(36) NOT NULL,
+    id UUID NOT NULL CONSTRAINT notification_request_pkey PRIMARY KEY,
     created_time BIGINT NOT NULL,
-    tenant_id VARChar(36) NOT NULL,
-    targets text NOT NULL,
-    template_id  VARCHAR(36) ,
-    template LONGTEXT,
-    info MEDIUMTEXT,
+    tenant_id UUID NOT NULL,
+    targets VARCHAR(10000) NOT NULL,
+    template_id UUID,
+    template VARCHAR(10000000),
+    info VARCHAR(1000000),
     additional_config VARCHAR(1000),
-    originator_entity_id  VARCHAR(36) ,
+    originator_entity_id UUID,
     originator_entity_type VARCHAR(32),
-    rule_id VARChar(36) NULL,
+    rule_id UUID NULL,
     status VARCHAR(32),
-    stats text,
-    PRIMARY KEY (id)
+    stats VARCHAR(10000)
 );
--- STATEMENT --
-
 
 CREATE TABLE IF NOT EXISTS notification (
-    id VARChar(36) NOT NULL,
+    id UUID NOT NULL,
     created_time BIGINT NOT NULL,
-    request_id VARChar(36) NULL,
-    recipient_id VARChar(36) NOT NULL,
+    request_id UUID,
+    recipient_id UUID NOT NULL,
     type VARCHAR(50) NOT NULL,
-    delivery_method VARCHAR(50) NOT NULL DEFAULT 'WEB',
+    delivery_method VARCHAR(50) NOT NULL,
     subject VARCHAR(255),
     body VARCHAR(1000) NOT NULL,
     additional_config VARCHAR(1000),
-    status VARCHAR(32),
-    PRIMARY KEY (id)
-);
--- STATEMENT --
+    status VARCHAR(32)
+) PARTITION BY RANGE (created_time);
 
-/*
-    CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES tb_user(id) ON DELETE CASCADE,
-*/
 CREATE TABLE IF NOT EXISTS user_settings (
-    user_id varchar(36) NOT NULL,
+    user_id uuid NOT NULL,
     type VARCHAR(50) NOT NULL,
-    settings JSON,
-    PRIMARY KEY (user_id, type),
-    CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES tb_user(id) ON DELETE CASCADE
+    settings jsonb,
+    CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES tb_user(id) ON DELETE CASCADE,
+    CONSTRAINT user_settings_pkey PRIMARY KEY (user_id, type)
 );
--- STATEMENT --
 
-/*
+CREATE TABLE IF NOT EXISTS alarm_types (
+    tenant_id uuid NOT NULL,
+    type varchar(255) NOT NULL,
     CONSTRAINT tenant_id_type_unq_key UNIQUE (tenant_id, type),
     CONSTRAINT fk_entity_tenant_id FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE
-*/
-CREATE TABLE IF NOT EXISTS alarm_types (
-    tenant_id varchar(36) NOT NULL,
-    type varchar(255) NOT NULL,
-    unique index `tenant_id_type_unq_key` (tenant_id, type),
-    CONSTRAINT fk_entity_tenant_id FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE
 );
--- STATEMENT --
-
-
-
-CREATE TABLE IF NOT EXISTS ts_kv (
-  entity_id varchar(36) NOT NULL,
-  `key` int NOT NULL,
-  ts bigint NOT NULL,
-  bool_v TINYINT(1),
-  str_v LONGTEXT,
-  long_v BIGINT,
-  dbl_v DOUBLE,
-  json_v json,
-  PRIMARY KEY (entity_id, `key`, ts)
-);
--- STATEMENT --
-INSERT IGNORE INTO tb_schema_settings (schema_version) VALUES (3006004)

@@ -16,6 +16,7 @@
 package org.thingsboard.server.dao.sql.query;
 
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.type.PostgresUUIDType;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.id.CustomerId;
@@ -29,6 +30,8 @@ import java.util.UUID;
 
 @Slf4j
 public class QueryContext implements SqlParameterSource {
+    private static final PostgresUUIDType UUID_TYPE = new PostgresUUIDType();
+
     private final QuerySecurityContext securityCtx;
     private final StringBuilder query;
     private final Map<String, Parameter> params;
@@ -39,7 +42,7 @@ public class QueryContext implements SqlParameterSource {
         params = new HashMap<>();
     }
 
-    void addParameter(String name, Object value, int type, String typeName) {
+    protected void addParameter(String name, Object value, int type, String typeName) {
         Parameter newParam = new Parameter(value, type, typeName);
         Parameter oldParam = params.put(name, newParam);
         if (oldParam != null && oldParam.value != null && !oldParam.value.equals(newParam.value)) {
@@ -88,7 +91,7 @@ public class QueryContext implements SqlParameterSource {
     }
 
     public void addUuidParameter(String name, UUID value) {
-        addParameter(name, value, Types.VARCHAR, "UUID");
+        addParameter(name, value, UUID_TYPE.sqlType(), UUID_TYPE.getName());
     }
 
     public void addStringParameter(String name, String value) {
@@ -112,7 +115,7 @@ public class QueryContext implements SqlParameterSource {
     }
 
     public void addUuidListParameter(String name, List<UUID> value) {
-        addParameter(name, value, Types.VARCHAR, "UUID");
+        addParameter(name, value, UUID_TYPE.sqlType(), UUID_TYPE.getName());
     }
 
     public String getQuery() {

@@ -14,32 +14,29 @@ services:
     restart: on-failure
     image: "thingsboard/tb-edge:${TB_EDGE_VERSION}"
     environment:
-      SPRING_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tb_edge?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tb-edge
     volumes:
       - tb-edge-data:/data
       - tb-edge-logs:/var/log/tb-edge
     entrypoint: upgrade-tb-edge.sh
-  mysql:
+  postgres:
     restart: always
-    image: "mysql:${MYSQL_VERSION:-5.7.44}"
+    image: "postgres:15"
     ports:
-      - "3306"
+      - "5432"
     environment:
-      MYSQL_DATABASE: tb_edge
-      MYSQL_ROOT_PASSWORD: root
+      POSTGRES_DB: tb-edge
+      POSTGRES_PASSWORD: postgres
     volumes:
-      - tb-edge-mysql-data:/var/lib/mysql
+      - tb-edge-postgres-data:/var/lib/postgresql/data
 
 volumes:
   tb-edge-data:
     name: tb-edge-data
   tb-edge-logs:
     name: tb-edge-logs
-  tb-edge-mysql-data:
-    name: tb-edge-mysql-data
+  tb-edge-postgres-data:
+    name: tb-edge-postgres-data
 {:copy-code}
 ```
 

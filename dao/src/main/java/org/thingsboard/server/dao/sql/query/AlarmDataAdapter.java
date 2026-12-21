@@ -32,6 +32,7 @@ import org.thingsboard.server.common.data.id.UserId;
 import org.thingsboard.server.common.data.page.PageData;
 import org.thingsboard.server.common.data.query.AlarmData;
 import org.thingsboard.server.common.data.query.EntityDataPageLink;
+import org.thingsboard.server.dao.DaoUtil;
 import org.thingsboard.server.dao.model.ModelConstants;
 
 import java.util.Arrays;
@@ -63,13 +64,13 @@ public class AlarmDataAdapter {
 
     private static AlarmData toEntityData(Map<String, Object> row, Map<UUID, EntityId> entityIdMap) {
         Alarm alarm = new Alarm();
-        alarm.setId(new AlarmId((UUID) row.get(ModelConstants.ID_PROPERTY)));
-        alarm.setCreatedTime((long) row.get(ModelConstants.CREATED_TIME_PROPERTY));
-        alarm.setAckTs((long) row.get(ModelConstants.ALARM_ACK_TS_PROPERTY));
-        alarm.setClearTs((long) row.get(ModelConstants.ALARM_CLEAR_TS_PROPERTY));
-        alarm.setAssignTs((long) row.get(ModelConstants.ALARM_ASSIGN_TS_PROPERTY));
-        alarm.setStartTs((long) row.get(ModelConstants.ALARM_START_TS_PROPERTY));
-        alarm.setEndTs((long) row.get(ModelConstants.ALARM_END_TS_PROPERTY));
+        alarm.setId(new AlarmId(DaoUtil.toUuid(row.get(ModelConstants.ID_PROPERTY))));
+        alarm.setCreatedTime(DaoUtil.toLong(row.get(ModelConstants.CREATED_TIME_PROPERTY)));
+        alarm.setAckTs(DaoUtil.toLong(row.get(ModelConstants.ALARM_ACK_TS_PROPERTY)));
+        alarm.setClearTs(DaoUtil.toLong(row.get(ModelConstants.ALARM_CLEAR_TS_PROPERTY)));
+        alarm.setAssignTs(DaoUtil.toLong(row.get(ModelConstants.ALARM_ASSIGN_TS_PROPERTY)));
+        alarm.setStartTs(DaoUtil.toLong(row.get(ModelConstants.ALARM_START_TS_PROPERTY)));
+        alarm.setEndTs(DaoUtil.toLong(row.get(ModelConstants.ALARM_END_TS_PROPERTY)));
         Object additionalInfo = row.get(ModelConstants.ADDITIONAL_INFO_PROPERTY);
         if (additionalInfo != null) {
             try {
@@ -78,29 +79,29 @@ public class AlarmDataAdapter {
                 log.warn("Failed to parse json: {}", row.get(ModelConstants.ADDITIONAL_INFO_PROPERTY), e);
             }
         }
-        EntityType originatorType = EntityType.values()[(int) row.get(ModelConstants.ALARM_ORIGINATOR_TYPE_PROPERTY)];
-        UUID originatorId = (UUID) row.get(ModelConstants.ALARM_ORIGINATOR_ID_PROPERTY);
+        EntityType originatorType = EntityType.values()[DaoUtil.toInt(row.get(ModelConstants.ALARM_ORIGINATOR_TYPE_PROPERTY))];
+        UUID originatorId = DaoUtil.toUuid(row.get(ModelConstants.ALARM_ORIGINATOR_ID_PROPERTY));
         alarm.setOriginator(EntityIdFactory.getByTypeAndUuid(originatorType, originatorId));
         Object assigneeIdObj = row.get(ModelConstants.ASSIGNEE_ID_PROPERTY);
         String assigneeFirstName = null;
         String assigneeLastName = null;
         String assigneeEmail = null;
         if (assigneeIdObj != null) {
-            alarm.setAssigneeId(new UserId((UUID) row.get(ModelConstants.ALARM_ASSIGNEE_ID_PROPERTY)));
+            alarm.setAssigneeId(new UserId(DaoUtil.toUuid(row.get(ModelConstants.ALARM_ASSIGNEE_ID_PROPERTY))));
             assigneeFirstName = (String) row.get(ModelConstants.ALARM_ASSIGNEE_FIRST_NAME_PROPERTY);
             assigneeLastName = (String) row.get(ModelConstants.ALARM_ASSIGNEE_LAST_NAME_PROPERTY);
             assigneeEmail = (String) row.get(ModelConstants.ALARM_ASSIGNEE_EMAIL_PROPERTY);
         }
-        alarm.setPropagate((boolean) row.get(ModelConstants.ALARM_PROPAGATE_PROPERTY));
-        alarm.setPropagateToOwner((boolean) row.get(ModelConstants.ALARM_PROPAGATE_TO_OWNER_PROPERTY));
-        alarm.setPropagateToTenant((boolean) row.get(ModelConstants.ALARM_PROPAGATE_TO_TENANT_PROPERTY));
+        alarm.setPropagate(DaoUtil.toBoolean(row.get(ModelConstants.ALARM_PROPAGATE_PROPERTY)));
+        alarm.setPropagateToOwner(DaoUtil.toBoolean(row.get(ModelConstants.ALARM_PROPAGATE_TO_OWNER_PROPERTY)));
+        alarm.setPropagateToTenant(DaoUtil.toBoolean(row.get(ModelConstants.ALARM_PROPAGATE_TO_TENANT_PROPERTY)));
         alarm.setType(row.get(ModelConstants.ALARM_TYPE_PROPERTY).toString());
         alarm.setSeverity(AlarmSeverity.valueOf(row.get(ModelConstants.ALARM_SEVERITY_PROPERTY).toString()));
-        alarm.setAcknowledged((boolean) row.get(ModelConstants.ALARM_ACKNOWLEDGED_PROPERTY));
-        alarm.setCleared((boolean) row.get(ModelConstants.ALARM_CLEARED_PROPERTY));
-        alarm.setTenantId(TenantId.fromUUID((UUID) row.get(ModelConstants.TENANT_ID_PROPERTY)));
+        alarm.setAcknowledged(DaoUtil.toBoolean(row.get(ModelConstants.ALARM_ACKNOWLEDGED_PROPERTY)));
+        alarm.setCleared(DaoUtil.toBoolean(row.get(ModelConstants.ALARM_CLEARED_PROPERTY)));
+        alarm.setTenantId(TenantId.fromUUID(DaoUtil.toUuid(row.get(ModelConstants.TENANT_ID_PROPERTY))));
         Object customerIdObj = row.get(ModelConstants.CUSTOMER_ID_PROPERTY);
-        CustomerId customerId = customerIdObj != null ? new CustomerId((UUID) customerIdObj) : null;
+        CustomerId customerId = customerIdObj != null ? new CustomerId(DaoUtil.toUuid(customerIdObj)) : null;
         alarm.setCustomerId(customerId);
         if (row.get(ModelConstants.ALARM_PROPAGATE_RELATION_TYPES) != null) {
             String propagateRelationTypes = row.get(ModelConstants.ALARM_PROPAGATE_RELATION_TYPES).toString();
@@ -112,7 +113,7 @@ public class AlarmDataAdapter {
         } else {
             alarm.setPropagateRelationTypes(Collections.emptyList());
         }
-        UUID entityUuid = (UUID) row.get(ModelConstants.ENTITY_ID_COLUMN);
+        UUID entityUuid = DaoUtil.toUuid(row.get(ModelConstants.ENTITY_ID_COLUMN));
         EntityId entityId = entityIdMap.get(entityUuid);
         Object originatorNameObj = row.get(ModelConstants.ALARM_ORIGINATOR_NAME_PROPERTY);
         String originatorName = originatorNameObj != null ? originatorNameObj.toString() : null;

@@ -31,6 +31,8 @@ import org.thingsboard.server.dao.model.ModelConstants;
 import org.thingsboard.server.dao.util.mapping.JsonStringType;
 
 import javax.persistence.Column;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
 import javax.persistence.MappedSuperclass;
 import java.util.UUID;
 
@@ -44,14 +46,13 @@ import static org.thingsboard.server.dao.model.ModelConstants.ALARM_COMMENT_TYPE
 @MappedSuperclass
 public abstract class AbstractAlarmCommentEntity<T extends AlarmComment> extends BaseSqlEntity<T> implements BaseEntity<T> {
 
-    @Column(name = ALARM_COMMENT_ALARM_ID, columnDefinition = "varchar(36)")
-    @Type(type = "uuid-char")
+    @Column(name = ALARM_COMMENT_ALARM_ID, columnDefinition = "uuid")
     private UUID alarmId;
 
     @Column(name = ModelConstants.ALARM_COMMENT_USER_ID)
-    @Type(type = "uuid-char")
     private UUID userId;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = ALARM_COMMENT_TYPE)
     private AlarmCommentType type;
 

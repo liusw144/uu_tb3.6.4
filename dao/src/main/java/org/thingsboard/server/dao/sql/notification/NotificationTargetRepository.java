@@ -39,9 +39,9 @@ public interface NotificationTargetRepository extends JpaRepository<Notification
                                                                Pageable pageable);
 
     @Query(value = "SELECT * FROM notification_target t WHERE t.tenant_id = :tenantId " +
-            "AND (:searchText IS NULL OR t.name LIKE concat('%', :searchText, '%')) " +
-            "AND (JSON_UNQUOTE(JSON_EXTRACT(t.configuration, '$.type')) <> 'PLATFORM_USERS' OR " +
-            "JSON_UNQUOTE(JSON_EXTRACT(t.configuration, '$.usersFilter.type')) IN (:usersFilterTypes))", nativeQuery = true)
+            "AND (:searchText IS NULL OR t.name ILIKE concat('%', :searchText, '%')) " +
+            "AND (cast(t.configuration as json) ->> 'type' <> 'PLATFORM_USERS' OR " +
+            "cast(t.configuration as json) -> 'usersFilter' ->> 'type' IN :usersFilterTypes)", nativeQuery = true)
     Page<NotificationTargetEntity> findByTenantIdAndSearchTextAndUsersFilterTypeIfPresent(@Param("tenantId") UUID tenantId,
                                                                                           @Param("searchText") String searchText,
                                                                                           @Param("usersFilterTypes") List<String> usersFilterTypes,

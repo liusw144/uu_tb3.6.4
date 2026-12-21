@@ -15,9 +15,6 @@
  */
 package org.thingsboard.server.dao.sql.component;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +39,6 @@ public abstract class AbstractComponentDescriptorInsertRepository implements Com
     protected PlatformTransactionManager transactionManager;
 
     protected ComponentDescriptorEntity saveAndGet(ComponentDescriptorEntity entity, String insertOrUpdateOnPrimaryKeyConflict, String insertOrUpdateOnUniqueKeyConflict) {
-        log.debug("Saving component descriptor with id {} and class {}", entity.getUuid(), entity.getClazz());
         ComponentDescriptorEntity componentDescriptorEntity = null;
         TransactionStatus insertTransaction = getTransactionStatus(TransactionDefinition.PROPAGATION_REQUIRED);
         try {
@@ -71,7 +67,7 @@ public abstract class AbstractComponentDescriptorInsertRepository implements Com
     protected abstract ComponentDescriptorEntity doProcessSaveOrUpdate(ComponentDescriptorEntity entity, String query);
 
     protected Query getQuery(ComponentDescriptorEntity entity, String query) {
-        return entityManager.createNativeQuery(query)
+        return entityManager.createNativeQuery(query, ComponentDescriptorEntity.class)
                 .setParameter("id", entity.getUuid())
                 .setParameter("created_time", entity.getCreatedTime())
                 .setParameter("actions", entity.getActions())

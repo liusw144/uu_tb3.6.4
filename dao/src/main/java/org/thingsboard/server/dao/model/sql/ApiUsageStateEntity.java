@@ -17,7 +17,6 @@ package org.thingsboard.server.dao.model.sql;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.hibernate.annotations.Type;
 import org.hibernate.annotations.TypeDef;
 import org.thingsboard.server.common.data.ApiUsageState;
 import org.thingsboard.server.common.data.ApiUsageStateValue;
@@ -47,12 +46,10 @@ import java.util.UUID;
 public class ApiUsageStateEntity extends BaseSqlEntity<ApiUsageState> implements BaseEntity<ApiUsageState> {
 
     @Column(name = ModelConstants.API_USAGE_STATE_TENANT_ID_COLUMN)
-    @Type(type = "uuid-char")
     private UUID tenantId;
     @Column(name = ModelConstants.API_USAGE_STATE_ENTITY_TYPE_COLUMN)
     private String entityType;
     @Column(name = ModelConstants.API_USAGE_STATE_ENTITY_ID_COLUMN)
-    @Type(type = "uuid-char")
     private UUID entityId;
     @Enumerated(EnumType.STRING)
     @Column(name = ModelConstants.API_USAGE_STATE_TRANSPORT_COLUMN)

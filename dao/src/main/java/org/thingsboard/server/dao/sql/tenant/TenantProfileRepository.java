@@ -45,12 +45,12 @@ public interface TenantProfileRepository extends JpaRepository<TenantProfileEnti
                                             Pageable pageable);
 
     @Query("SELECT t FROM TenantProfileEntity t " +
-            "WHERE t.isDefault = 1")
+            "WHERE t.isDefault = true")
     TenantProfileEntity findByDefaultTrue();
 
     @Query("SELECT new org.thingsboard.server.common.data.EntityInfo(t.id, 'TENANT_PROFILE', t.name) " +
             "FROM TenantProfileEntity t " +
-            "WHERE t.isDefault = 1")
+            "WHERE t.isDefault = true")
     EntityInfo findDefaultTenantProfileInfo();
 
     List<TenantProfileEntity> findByIdIn(List<UUID> ids);

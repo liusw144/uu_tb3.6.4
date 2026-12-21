@@ -27,6 +27,7 @@ import org.thingsboard.server.dao.DaoUtil;
 import org.thingsboard.server.dao.device.DeviceCredentialsDao;
 import org.thingsboard.server.dao.model.sql.DeviceCredentialsEntity;
 import org.thingsboard.server.dao.sql.JpaAbstractDao;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 import org.thingsboard.server.dao.util.SqlDao;
 
 import java.util.UUID;
@@ -37,6 +38,7 @@ import java.util.UUID;
 @Slf4j
 @Component
 @SqlDao
+@PostgresSqlDao
 public class JpaDeviceCredentialsDao extends JpaAbstractDao<DeviceCredentialsEntity, DeviceCredentials> implements DeviceCredentialsDao {
 
     @Autowired
@@ -71,14 +73,9 @@ public class JpaDeviceCredentialsDao extends JpaAbstractDao<DeviceCredentialsEnt
         return DaoUtil.getData(deviceCredentialsRepository.findByCredentialsId(credentialsId));
     }
 
-    @Transactional
     @Override
     public DeviceCredentials removeByDeviceId(TenantId tenantId, DeviceId deviceId) {
-        DeviceCredentialsEntity entity = deviceCredentialsRepository.findByDeviceId(deviceId.getId());
-        if (entity != null) {
-            deviceCredentialsRepository.deleteByDeviceId(deviceId.getId());
-        }
-        return DaoUtil.getData(entity);
+        return DaoUtil.getData(deviceCredentialsRepository.deleteByDeviceId(deviceId.getId()));
     }
 
 }

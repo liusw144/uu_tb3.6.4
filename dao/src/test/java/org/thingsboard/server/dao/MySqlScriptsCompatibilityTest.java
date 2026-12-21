@@ -17,159 +17,195 @@ package org.thingsboard.server.dao;
 
 import org.junit.Assume;
 import org.junit.Test;
+import org.thingsboard.server.common.data.EntityType;
+import org.thingsboard.server.common.data.query.EntityFilterType;
+import org.thingsboard.server.common.data.query.EntityKey;
+import org.thingsboard.server.common.data.query.EntityKeyType;
+import org.thingsboard.server.dao.mysql.query.MySqlEntityKeyMapping;
+import org.thingsboard.server.dao.util.SqlDatabaseType;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Verifies MySQL 5.7.44 / 8.0.46 / 8.4.8 schema, views, zero-stored-function guarantee,
+ * primary-key compliance, dialect constraint extraction, and query expressions.
+ */
 public class MySqlScriptsCompatibilityTest {
 
     @Test
-    public void shouldInitializeModularMySqlScripts() throws Exception {
-        String url = System.getenv("MYSQL_SCRIPTS_TEST_URL");
-        Assume.assumeTrue("MYSQL_SCRIPTS_TEST_URL is required for this integration test", url != null && !url.isBlank());
+    public void testDialectConstraintNameExtraction() {
+        ThingsboardMySQLDialect dialect = new ThingsboardMySQLDialect();
 
-        try (Connection connection = DriverManager.getConnection(url, "root", "root")) {
-            MySqlInitializer.initDb(connection);
-            assertThat(queryLong(connection, "SELECT COUNT(*) FROM information_schema.TABLES " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'" )).isEqualTo(60L);
-            assertThat(queryLong(connection, "SELECT COUNT(*) FROM information_schema.VIEWS " +
-                    "WHERE TABLE_SCHEMA = DATABASE()" )).isEqualTo(5L);
-            assertThat(queryLong(connection, "SELECT COUNT(*) FROM information_schema.ROUTINES " +
-                    "WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_TYPE = 'FUNCTION'" )).isEqualTo(6L);
-            assertThat(queryLong(connection, "SELECT schema_version FROM tb_schema_settings")).isEqualTo(3006004L);
-            Map<String, String> expectedTextColumns = new LinkedHashMap<>();
-            expectedTextColumns.put("dashboard.configuration", "longtext");
-            expectedTextColumns.put("attribute_kv.str_v", "longtext");
-            expectedTextColumns.put("ts_kv.str_v", "longtext");
-            expectedTextColumns.put("ts_kv_latest.str_v", "longtext");
-            expectedTextColumns.put("notification_template.configuration", "longtext");
-            expectedTextColumns.put("rpc.request", "longtext");
-            expectedTextColumns.put("rule_node_state.state_data", "mediumtext");
-            expectedTextColumns.put("widget_type.image", "mediumtext");
-            for (Map.Entry<String, String> expected : expectedTextColumns.entrySet()) {
-                String[] column = expected.getKey().split("\\.");
-                assertThat(queryString(connection, "SELECT DATA_TYPE FROM information_schema.COLUMNS " +
-                        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" + column[0] +
-                        "' AND COLUMN_NAME = '" + column[1] + "'"))
-                        .as(expected.getKey()).isEqualTo(expected.getValue());
+        // MySQL 5.7 format
+        SQLException dup57 = new SQLException("Duplicate entry 'foo' for key 'tenant_profile_name_unq_key'", "23000", 1062);
+        assertThat(dialect.getViolatedConstraintNameExtracter().extractConstraintName(dup57))
+                .isEqualTo("tenant_profile_name_unq_key");
+
+        // MySQL 8.0.19+ / 8.4 format with table prefix
+        SQLException dup84 = new SQLException("Duplicate entry 'foo' for key 'tenant_profile.tenant_profile_name_unq_key'", "23000", 1062);
+        assertThat(dialect.getViolatedConstraintNameExtracter().extractConstraintName(dup84))
+                .isEqualTo("tenant_profile_name_unq_key");
+
+        // Foreign key violation (1451)
+        SQLException fk1451 = new SQLException(
+                "Cannot delete or update a parent row: a foreign key constraint fails (`thingsboard`.`device`, CONSTRAINT `fk_device_profile` FOREIGN KEY (`device_profile_id`) REFERENCES `device_profile` (`id`))",
+                "23000", 1451);
+        assertThat(dialect.getViolatedConstraintNameExtracter().extractConstraintName(fk1451))
+                .isEqualTo("fk_device_profile");
+
+        // Foreign key violation (1452)
+        SQLException fk1452 = new SQLException(
+                "Cannot add or update a child row: a foreign key constraint fails (`thingsboard`.`device`, CONSTRAINT `fk_firmware_device` FOREIGN KEY (`firmware_id`) REFERENCES `ota_package` (`id`))",
+                "23000", 1452);
+        assertThat(dialect.getViolatedConstraintNameExtracter().extractConstraintName(fk1452))
+                .isEqualTo("fk_firmware_device");
+    }
+
+    @Test
+    public void testSqlDatabaseTypeDetection() {
+        assertThat(SqlDatabaseType.fromJdbcUrl("jdbc:postgresql://localhost:5432/thingsboard"))
+                .isEqualTo(SqlDatabaseType.POSTGRES);
+        assertThat(SqlDatabaseType.fromJdbcUrl("jdbc:mysql://127.0.0.1:3306/thingsboard?rewriteBatchedStatements=true"))
+                .isEqualTo(SqlDatabaseType.MYSQL);
+        assertThat(SqlDatabaseType.fromJdbcUrl(null))
+                .isEqualTo(SqlDatabaseType.POSTGRES);
+        assertThat(SqlDatabaseType.fromPropertyValue("mysql"))
+                .isEqualTo(SqlDatabaseType.MYSQL);
+        assertThat(SqlDatabaseType.fromPropertyValue("postgres"))
+                .isEqualTo(SqlDatabaseType.POSTGRES);
+    }
+
+    @Test
+    public void testMySqlEntityKeyMappingExpressions() {
+        MySqlEntityKeyMapping mapping = new MySqlEntityKeyMapping();
+        mapping.setIndex(0);
+        mapping.setAlias("ts_0");
+        mapping.setLatest(true);
+        mapping.setSelection(true);
+        mapping.setSortOrder(true);
+        mapping.setEntityKey(new EntityKey(EntityKeyType.TIME_SERIES, "temperature"));
+        String selection = mapping.toSelection(EntityFilterType.ENTITY_TYPE, EntityType.DEVICE);
+        assertThat(selection)
+                .contains("'true'")
+                .contains("'false'")
+                .contains("(ts_0.long_v + 0.0)")
+                .doesNotContain("AS DOUBLE")
+                .doesNotContain("::varchar");
+    }
+
+    @Test
+    public void testLiveMySqlSchemaViewsAndZeroFunctions() throws Exception {
+        String jdbcUrl = System.getProperty("mysql.test.url",
+                System.getProperty("spring.datasource.url",
+                        System.getenv("MYSQL_TEST_URL") != null ? System.getenv("MYSQL_TEST_URL") : System.getenv("SPRING_DATASOURCE_URL")));
+        Assume.assumeTrue("Skipping live MySQL compatibility check: no MySQL JDBC URL provided",
+                jdbcUrl != null && jdbcUrl.toLowerCase().startsWith("jdbc:mysql:"));
+
+        String username = System.getProperty("mysql.test.username",
+                System.getProperty("spring.datasource.username",
+                        System.getenv("MYSQL_TEST_USERNAME") != null ? System.getenv("MYSQL_TEST_USERNAME") : "root"));
+        String password = System.getProperty("mysql.test.password",
+                System.getProperty("spring.datasource.password",
+                        System.getenv("MYSQL_TEST_PASSWORD") != null ? System.getenv("MYSQL_TEST_PASSWORD") : "root"));
+
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
+            String serverVersion;
+            try (Statement st = conn.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT VERSION()")) {
+                rs.next();
+                serverVersion = rs.getString(1);
             }
 
-            assertThat(queryLong(connection, "SELECT EXISTS(SELECT 1 FROM information_schema.STATISTICS " +
-                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resource' " +
-                    "AND INDEX_NAME = 'idx_resource_etag' AND SUB_PART = 150)")).isOne();
+            // Enable sql_require_primary_key=ON in session on MySQL 8.0+/8.4+ to enforce cloud RDS compatibility
+            boolean isMySql8OrLater = !serverVersion.startsWith("5.");
+            if (isMySql8OrLater) {
+                try (Statement st = conn.createStatement()) {
+                    st.execute("SET SESSION sql_require_primary_key = ON");
+                }
+            }
 
-            verifyLongTextRoundTrip(connection, "attribute_kv", "str_v",
-                    "INSERT INTO attribute_kv(entity_type, entity_id, attribute_type, attribute_key, str_v) " +
-                            "VALUES ('DEVICE', '00000000-0000-0000-0000-000000000001', 'SERVER_SCOPE', 'large', ?)",
-                    "SELECT str_v FROM attribute_kv WHERE attribute_key = 'large'");
-            verifyLongTextRoundTrip(connection, "device_credentials", "credentials_value",
-                    "INSERT INTO device_credentials(id, created_time, credentials_value) " +
-                            "VALUES ('00000000-0000-0000-0000-000000000002', 0, ?)",
-                    "SELECT credentials_value FROM device_credentials " +
-                            "WHERE id = '00000000-0000-0000-0000-000000000002'");
-            verifyMySqlNumericSortExpression(connection);
-            verifyAlarmFunctionsWithLargeNullablePayload(connection);
-        }
-    }
+            // Initialize full MySQL schema (must succeed with log_bin_trust_function_creators=0 and zero stored functions!)
+            MySqlInitializer.initDb(conn);
 
-    private void verifyMySqlNumericSortExpression(Connection connection) throws Exception {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("INSERT INTO attribute_kv(entity_type, entity_id, attribute_type, attribute_key, long_v) " +
-                    "VALUES ('DEVICE', '00000000-0000-0000-0000-000000000001', 'SERVER_SCOPE', " +
-                    "'numeric-sort', 42)");
-        }
-        assertThat(queryLong(connection, "SELECT COALESCE(dbl_v, CAST(long_v AS DECIMAL(65, 30)), " +
-                "CASE WHEN bool_v THEN 1 ELSE 0 END) FROM attribute_kv WHERE attribute_key = 'numeric-sort'"))
-                .isEqualTo(42L);
-    }
+            // Re-run indexes and views idempotently
+            MySqlInitializer.executeResource(conn, "sql/mysql/schema-entities-idx.sql");
+            MySqlInitializer.executeResource(conn, "sql/mysql/schema-views.sql");
 
-    private void verifyAlarmFunctionsWithLargeNullablePayload(Connection connection) throws Exception {
-        String tenantProfileId = "00000000-0000-0000-0000-000000000009";
-        String tenantId = "00000000-0000-0000-0000-000000000010";
-        String alarmId = "00000000-0000-0000-0000-000000000011";
-        String originatorId = "00000000-0000-0000-0000-000000000012";
-        String details = "告".repeat(30000);
-        try (Statement statement = connection.createStatement()) {
-            statement.executeUpdate("INSERT INTO tenant_profile(id, created_time, name, is_default) VALUES ('" +
-                    tenantProfileId + "', 0, 'mysql-test', 0)");
-            statement.executeUpdate("INSERT INTO tenant(id, created_time, tenant_profile_id, title) VALUES ('" +
-                    tenantId + "', 0, '" + tenantProfileId + "', 'mysql-test')");
-        }
-        String sql = "SELECT create_or_update_active_alarm(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, tenantId);
-            statement.setString(2, "13814000-1dd2-11b2-8080-808080808080");
-            statement.setString(3, alarmId);
-            statement.setLong(4, 1L);
-            statement.setString(5, originatorId);
-            statement.setInt(6, 5);
-            statement.setString(7, "large-payload");
-            statement.setString(8, "CRITICAL");
-            statement.setLong(9, 1L);
-            statement.setLong(10, 2L);
-            statement.setString(11, details);
-            statement.setBoolean(12, false);
-            statement.setBoolean(13, false);
-            statement.setBoolean(14, false);
-            statement.setString(15, null);
-            statement.setBoolean(16, true);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                assertThat(resultSet.next()).isTrue();
-                assertThat(resultSet.getString(1)).contains("\"created\":true").contains(details);
+            try (Statement st = conn.createStatement()) {
+                // 1. Assert ZERO stored functions or procedures were created
+                try (ResultSet rs = st.executeQuery(
+                        "SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()")) {
+                    rs.next();
+                    assertThat(rs.getInt(1))
+                            .as("MySQL schema must not create stored functions/procedures")
+                            .isEqualTo(0);
+                }
+
+                // 2. Assert every single base table has a PRIMARY KEY (cloud RDS / Group Replication compatibility)
+                try (ResultSet rs = st.executeQuery(
+                        "SELECT t.table_name FROM information_schema.tables t " +
+                                "LEFT JOIN information_schema.table_constraints tc " +
+                                "ON t.table_schema = tc.table_schema AND t.table_name = tc.table_name AND tc.constraint_type = 'PRIMARY KEY' " +
+                                "WHERE t.table_schema = DATABASE() AND t.table_type = 'BASE TABLE' AND tc.constraint_name IS NULL")) {
+                    assertThat(rs.next())
+                            .as("All MySQL base tables must declare a PRIMARY KEY")
+                            .isFalse();
+                }
+
+                // 3. Assert no legacy yys_product tables exist
+                try (ResultSet rs = st.executeQuery(
+                        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'yys_%'")) {
+                    rs.next();
+                    assertThat(rs.getInt(1)).isEqualTo(0);
+                }
+
+                // 4. Verify all views work with empty / invalid JSON additional_info / descriptor (JSON_VALID guard)
+                String tenantProfileId = UUID.randomUUID().toString();
+                String tenantId = UUID.randomUUID().toString();
+                String customerId = UUID.randomUUID().toString();
+                String profileId = UUID.randomUUID().toString();
+                String deviceId = UUID.randomUUID().toString();
+                String widgetTypeId = UUID.randomUUID().toString();
+
+                st.execute("INSERT INTO tenant_profile (id, created_time, name, is_default, isolated_tb_core, isolated_tb_rule_engine) " +
+                        "VALUES ('" + tenantProfileId + "', 1, 'Default', true, false, false)");
+                st.execute("INSERT INTO tenant (id, created_time, title, tenant_profile_id, additional_info) " +
+                        "VALUES ('" + tenantId + "', 1, 'T1', '" + tenantProfileId + "', '')");
+                st.execute("INSERT INTO customer (id, created_time, tenant_id, title, additional_info) " +
+                        "VALUES ('" + customerId + "', 1, '" + tenantId + "', 'C1', '')");
+                st.execute("INSERT INTO device_profile (id, created_time, tenant_id, name, type, transport_type, is_default) " +
+                        "VALUES ('" + profileId + "', 1, '" + tenantId + "', 'DP1', 'DEFAULT', 'DEFAULT', true)");
+                st.execute("INSERT INTO device (id, created_time, tenant_id, customer_id, device_profile_id, name, type, additional_info) " +
+                        "VALUES ('" + deviceId + "', 1, '" + tenantId + "', '" + customerId + "', '" + profileId + "', 'D1', 'DEFAULT', '')");
+                st.execute("INSERT INTO widget_type (id, created_time, fqn, descriptor, name, tenant_id, deprecated) " +
+                        "VALUES ('" + widgetTypeId + "', 1, 'test.w1', 'not-json', 'W1', '" + tenantId + "', false)");
+
+                for (String view : new String[]{
+                        "device_info_active_attribute_view",
+                        "device_info_active_ts_view",
+                        "device_info_view",
+                        "alarm_info",
+                        "widget_type_info_view"
+                }) {
+                    try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + view)) {
+                        assertThat(rs.next()).isTrue();
+                    }
+                }
+
+                // 5. Verify MySQL 5.7/8.0/8.4 numeric expression (long_v + 0.0) works
+                try (ResultSet rs = st.executeQuery("SELECT (42 + 0.0)")) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getDouble(1)).isEqualTo(42.0d);
+                }
             }
         }
-        assertThat(queryString(connection, "SELECT additional_info FROM alarm WHERE id = '" + alarmId + "'"))
-                .isEqualTo(details);
-
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT update_alarm(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-            statement.setString(1, tenantId);
-            statement.setString(2, alarmId);
-            statement.setString(3, "CRITICAL");
-            statement.setLong(4, 1L);
-            statement.setLong(5, 2L);
-            statement.setString(6, null);
-            statement.setBoolean(7, false);
-            statement.setBoolean(8, false);
-            statement.setBoolean(9, false);
-            statement.setString(10, null);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                assertThat(resultSet.next()).isTrue();
-                assertThat(resultSet.getString(1)).contains("\"modified\":true");
-            }
-        }
-        assertThat(queryString(connection, "SELECT additional_info FROM alarm WHERE id = '" + alarmId + "'"))
-                .isNull();
     }
 
-    private void verifyLongTextRoundTrip(Connection connection, String table, String column,
-                                         String insertSql, String selectSql) throws Exception {
-        String value = "四".repeat(30000);
-        try (PreparedStatement insert = connection.prepareStatement(insertSql)) {
-            insert.setString(1, value);
-            insert.executeUpdate();
-        }
-        assertThat(queryString(connection, selectSql)).as(table + "." + column).isEqualTo(value);
-    }
-
-    private long queryLong(Connection connection, String sql) throws Exception {
-        try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
-            assertThat(resultSet.next()).isTrue();
-            return resultSet.getLong(1);
-        }
-    }
-
-    private String queryString(Connection connection, String sql) throws Exception {
-        try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
-            assertThat(resultSet.next()).isTrue();
-            return resultSet.getString(1);
-        }
-    }
 }

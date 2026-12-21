@@ -60,7 +60,7 @@ public class ModelConstants {
     /**
      * User constants.
      */
-    public static final String USER_TABLE_NAME = "tb_user";
+    public static final String USER_PG_HIBERNATE_TABLE_NAME = "tb_user";
     public static final String USER_TENANT_ID_PROPERTY = TENANT_ID_PROPERTY;
     public static final String USER_CUSTOMER_ID_PROPERTY = CUSTOMER_ID_PROPERTY;
     public static final String USER_EMAIL_PROPERTY = "email";
@@ -582,7 +582,7 @@ public class ModelConstants {
     public static final String TS_KV_LATEST_CF = "ts_kv_latest_cf";
 
     public static final String PARTITION_COLUMN = "partition";
-    public static final String KEY_COLUMN = "`key`";
+    public static final String KEY_COLUMN = "key";
     public static final String KEY_ID_COLUMN = "key_id";
     public static final String TS_COLUMN = "ts";
 

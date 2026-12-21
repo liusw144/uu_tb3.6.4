@@ -1,10 +1,8 @@
-SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE device_credentials;
 TRUNCATE TABLE device;
 TRUNCATE TABLE asset;
-TRUNCATE TABLE device_profile;
-TRUNCATE TABLE asset_profile;
+TRUNCATE TABLE device_profile CASCADE;
+TRUNCATE TABLE asset_profile CASCADE;
 TRUNCATE TABLE rule_node_state;
 TRUNCATE TABLE rule_node;
 TRUNCATE TABLE rule_chain;
-SET FOREIGN_KEY_CHECKS = 1;

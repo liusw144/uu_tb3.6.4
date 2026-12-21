@@ -16,6 +16,7 @@
 package org.thingsboard.server.dao.model.sql;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.thingsboard.server.dao.util.mapping.DialectAwareStringArrayType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.Type;
@@ -27,7 +28,6 @@ import org.thingsboard.server.dao.model.ModelConstants;
 import org.thingsboard.server.dao.util.mapping.JsonStringType;
 
 import javax.persistence.Column;
-import javax.persistence.Convert;
 import javax.persistence.Entity;
 import javax.persistence.Table;
 import java.util.UUID;
@@ -36,6 +36,7 @@ import java.util.UUID;
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @TypeDef(name = "json", typeClass = JsonStringType.class)
+@TypeDef(name = "string-array", typeClass = DialectAwareStringArrayType.class)
 @Table(name = ModelConstants.WIDGET_TYPE_TABLE_NAME)
 public class WidgetTypeDetailsEntity extends AbstractWidgetTypeEntity<WidgetTypeDetails> {
 
@@ -45,8 +46,8 @@ public class WidgetTypeDetailsEntity extends AbstractWidgetTypeEntity<WidgetType
     @Column(name = ModelConstants.WIDGET_TYPE_DESCRIPTION_PROPERTY)
     private String description;
 
-    @Convert(converter = StringArrayConverter.class)
-    @Column(name = ModelConstants.WIDGET_TYPE_TAGS_PROPERTY, columnDefinition = "text")
+    @Type(type="string-array")
+    @Column(name = ModelConstants.WIDGET_TYPE_TAGS_PROPERTY, columnDefinition = "text[]")
     private String[] tags;
 
     @Type(type="json")
@@ -54,7 +55,6 @@ public class WidgetTypeDetailsEntity extends AbstractWidgetTypeEntity<WidgetType
     private JsonNode descriptor;
 
     @Column(name = ModelConstants.EXTERNAL_ID_PROPERTY)
-    @Type(type = "uuid-char")
     private UUID externalId;
 
     public WidgetTypeDetailsEntity() {

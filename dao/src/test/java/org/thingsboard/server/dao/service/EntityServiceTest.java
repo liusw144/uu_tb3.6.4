@@ -769,7 +769,7 @@ public class EntityServiceTest extends AbstractServiceTest {
     }
 
     /*
-     * This is useful to reproduce exact data in MySQL and inspect the generated query and execution plan.
+     * This useful to reproduce exact data in the PostgreSQL and play around with pgadmin query and analyze tool
      * */
     private void printAllRelations() {
         System.out.println("" +

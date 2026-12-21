@@ -30,6 +30,7 @@ import org.thingsboard.server.service.install.NoSqlKeyspaceService;
 import org.thingsboard.server.service.install.SystemDataLoaderService;
 import org.thingsboard.server.service.install.TsDatabaseSchemaService;
 import org.thingsboard.server.service.install.TsLatestDatabaseSchemaService;
+import org.thingsboard.server.service.install.migrate.TsLatestMigrateService;
 import org.thingsboard.server.service.install.update.CacheCleanupService;
 import org.thingsboard.server.service.install.update.DataUpdateService;
 
@@ -46,7 +47,7 @@ public class ThingsboardInstallService {
     @Value("${install.upgrade.from_version:1.2.3}")
     private String upgradeFromVersion;
 
-    @Value("${install.load_demo:true}")
+    @Value("${install.load_demo:false}")
     private Boolean loadDemo;
 
     @Value("${state.persistToTelemetry:false}")
@@ -82,6 +83,9 @@ public class ThingsboardInstallService {
     @Autowired
     private CacheCleanupService cacheCleanupService;
 
+    @Autowired(required = false)
+    private TsLatestMigrateService latestMigrateService;
+
     @Autowired
     private InstallScripts installScripts;
 
@@ -92,10 +96,21 @@ public class ThingsboardInstallService {
 
                 cacheCleanupService.clearCache(upgradeFromVersion);
 
-                if (upgradeFromVersion.equals("3.6.2-images")) {
+                if ("cassandra-latest-to-postgres".equals(upgradeFromVersion)) {
+                    log.info("Migrating ThingsBoard latest timeseries data from cassandra to SQL database ...");
+                    latestMigrateService.migrate();
+                } else if (upgradeFromVersion.equals("3.6.2-images")) {
                     installScripts.updateImages();
                 } else {
                     switch (upgradeFromVersion) {
+                        case "3.5.0":
+                            log.info("Upgrading ThingsBoard from version 3.5.0 to 3.5.1 ...");
+                            databaseEntitiesUpgradeService.upgradeDatabase("3.5.0");
+                        case "3.5.1":
+                            log.info("Upgrading ThingsBoard from version 3.5.1 to 3.6.0 ...");
+                            databaseEntitiesUpgradeService.upgradeDatabase("3.5.1");
+                            dataUpdateService.updateData("3.5.1");
+                            systemDataLoaderService.updateDefaultNotificationConfigs();
                         case "3.6.0":
                             log.info("Upgrading ThingsBoard from version 3.6.0 to 3.6.1 ...");
                             databaseEntitiesUpgradeService.upgradeDatabase("3.6.0");
@@ -191,3 +206,4 @@ public class ThingsboardInstallService {
     }
 
 }
+

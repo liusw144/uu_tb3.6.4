@@ -37,7 +37,7 @@ public interface TsKvRepository extends JpaRepository<TsKvEntity, TsKvCompositeK
     * it will be ignored and default_null_ordering will be used
     * */
     @Query(value = "SELECT * FROM ts_kv WHERE entity_id = :entityId " +
-            "AND `key` = :entityKey AND ts >= :startTs AND ts < :endTs ", nativeQuery = true)
+            "AND key = :entityKey AND ts >= :startTs AND ts < :endTs ", nativeQuery = true)
     List<TsKvEntity> findAllWithLimit(@Param("entityId") UUID entityId,
                                       @Param("entityKey") int key,
                                       @Param("startTs") long startTs,

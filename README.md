@@ -31,6 +31,69 @@ ThingsBoard documentation is hosted on [thingsboard.io](https://thingsboard.io/d
 
 Collect and Visualize your IoT data in minutes by following this [guide](https://thingsboard.io/docs/getting-started-guides/helloworld/).
 
+## Dual-Database Support (PostgreSQL & MySQL 5.7 / 8.0 / 8.4)
+
+This build preserves **100% backward compatibility with official ThingsBoard v3.6.4 PostgreSQL** (including TimescaleDB and Cassandra hybrid modes) while mounting **MySQL 5.7.44 / 8.0.46 / 8.4.8** support as a hot-pluggable backend.
+
+### 1. Default Mode (PostgreSQL)
+
+No configuration changes are required. By default, ThingsBoard connects to PostgreSQL (`jdbc:postgresql://localhost:5432/thingsboard`) and loads zero MySQL plugin beans:
+
+```properties
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/thingsboard
+SPRING_DATASOURCE_USERNAME=postgres
+SPRING_DATASOURCE_PASSWORD=postgres
+```
+
+### 2. Hot-Plug Switch to MySQL (5.7.44 / 8.0.46 / 8.4.8)
+
+To switch to MySQL, simply point `SPRING_DATASOURCE_URL` to your MySQL database (UTF-8 / `utf8mb4`). The JDBC driver (`com.mysql.cj.jdbc.Driver`), Hibernate dialect (`ThingsboardMySQLDialect`), MySQL schema/upgrade services, and isolated MySQL DAO plugins are **auto-detected and activated automatically**:
+
+```properties
+# Example for MySQL 5.7.44 / 8.0.46 / 8.4.8
+SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/thingsboard?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+SPRING_DATASOURCE_USERNAME=thingsboard
+SPRING_DATASOURCE_PASSWORD=thingsboard
+```
+
+> **MySQL Notes:**
+> - **Zero Stored Functions**: All alarm atomic operations run transactionally in Java (`@Transactional` + `SELECT ... FOR UPDATE`), so MySQL works out of the box with default `log_bin=ON` and `log_bin_trust_function_creators=0` (no `SUPER` privilege required).
+> - **Cloud RDS / Group Replication Ready**: Every MySQL base table declares an explicit `PRIMARY KEY`, compatible with `sql_require_primary_key=ON` on MySQL 8.0 / 8.4.
+> - **Recommended Database Charset**: Create the schema with `CREATE DATABASE thingsboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`.
+> - **Explicit Override (Optional)**: You may also explicitly set `DATABASE_SQL_TYPE=mysql` (or `postgres`) if desired.
+
+### 3. Docker Compose (PostgreSQL / Hybrid / MySQL)
+
+In `docker/.env`, set `DATABASE` to `postgres` (default), `hybrid`, or `mysql`:
+
+```bash
+# docker/.env
+DATABASE=mysql
+# Optional: specify MySQL image tag (5.7.44, 8.0.46, or 8.4.8; default is 8.4.8)
+MYSQL_VERSION=8.4.8
+```
+
+Then follow the standard ThingsBoard Docker Compose install and startup workflow (`docker-install-tb.sh` / `docker-start-services.sh`).
+
+### 4. Build & End-to-End Verification (JDK 11)
+
+Build with JDK 11:
+
+```bash
+mvn test-compile -pl dao,application -am -P!yarn-build -Dskip.installnodenpm=true -Dskip.yarn=true -DskipTests
+```
+
+Run the full-flow telemetry + rule chain + alarm E2E test against any live PostgreSQL or MySQL instance (5.7 / 8.0 / 8.4) by setting `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and `SPRING_DRIVER_CLASS_NAME`:
+
+```bash
+# Example (MySQL 8.4.8)
+export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:3306/thingsboard?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true"
+export SPRING_DATASOURCE_USERNAME=root
+export SPRING_DATASOURCE_PASSWORD=root
+export SPRING_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
+mvn test -pl application -Dtest=DualDatabaseTelemetryRuleAlarmIntegrationTest
+```
+
 ## Support
 
  - [Community chat](https://gitter.im/thingsboard/chat)

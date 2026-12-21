@@ -1,21 +1,18 @@
 #!/bin/bash
+#
+# Copyright © 2016-2024 The Thingsboard Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 
-set -e
-
-mkdir -p "${MYSQL_DATA}"
-
-if [ ! -d "${MYSQL_DATA}/mysql" ]; then
-    mysql_install_db --datadir="${MYSQL_DATA}" --auth-root-authentication-method=normal
-fi
-
-mysqld --datadir="${MYSQL_DATA}" --socket=/tmp/mysql.sock --bind-address=127.0.0.1 &
-
-RETRIES="${MYSQL_READY_RETRIES:-300}"
-until mysqladmin --socket=/tmp/mysql.sock ping --silent || [ "$RETRIES" -eq 0 ]; do
-    echo "Connecting to MySQL, $((RETRIES--)) attempts left..."
-    sleep 1
-done
-
-mysql --socket=/tmp/mysql.sock -e "CREATE DATABASE IF NOT EXISTS thingsboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; ALTER USER 'root'@'localhost' IDENTIFIED BY '${SPRING_DATASOURCE_PASSWORD}'; FLUSH PRIVILEGES;"
-
-echo "MySQL is ready"
+echo "Using external MySQL datasource configured by SPRING_DATASOURCE_URL."

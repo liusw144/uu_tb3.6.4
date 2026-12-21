@@ -47,9 +47,9 @@ public abstract class AttributeKvInsertRepository {
 
     private static final String INSERT_OR_UPDATE =
             "INSERT INTO attribute_kv (entity_type, entity_id, attribute_type, attribute_key, str_v, long_v, dbl_v, bool_v, json_v, last_update_ts) " +
-                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON), ?) " +
-                    "ON DUPLICATE KEY UPDATE str_v = VALUES(str_v), long_v = VALUES(long_v), dbl_v = VALUES(dbl_v), " +
-                    "bool_v = VALUES(bool_v), json_v = VALUES(json_v), last_update_ts = VALUES(last_update_ts)";
+                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?,  cast(? AS json), ?) " +
+                    "ON CONFLICT (entity_type, entity_id, attribute_type, attribute_key) " +
+                    "DO UPDATE SET str_v = ?, long_v = ?, dbl_v = ?, bool_v = ?, json_v =  cast(? AS json), last_update_ts = ?;";
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;
@@ -122,33 +122,42 @@ public abstract class AttributeKvInsertRepository {
                     public void setValues(PreparedStatement ps, int i) throws SQLException {
                         AttributeKvEntity kvEntity = insertEntities.get(i);
                         ps.setString(1, kvEntity.getId().getEntityType().name());
-                        ps.setString(2, kvEntity.getId().getEntityId()+"");
+                        ps.setObject(2, kvEntity.getId().getEntityId());
                         ps.setString(3, kvEntity.getId().getAttributeType());
                         ps.setString(4, kvEntity.getId().getAttributeKey());
 
                         ps.setString(5, replaceNullChars(kvEntity.getStrValue()));
+                        ps.setString(11, replaceNullChars(kvEntity.getStrValue()));
 
                         if (kvEntity.getLongValue() != null) {
                             ps.setLong(6, kvEntity.getLongValue());
+                            ps.setLong(12, kvEntity.getLongValue());
                         } else {
                             ps.setNull(6, Types.BIGINT);
+                            ps.setNull(12, Types.BIGINT);
                         }
 
                         if (kvEntity.getDoubleValue() != null) {
                             ps.setDouble(7, kvEntity.getDoubleValue());
+                            ps.setDouble(13, kvEntity.getDoubleValue());
                         } else {
                             ps.setNull(7, Types.DOUBLE);
+                            ps.setNull(13, Types.DOUBLE);
                         }
 
                         if (kvEntity.getBooleanValue() != null) {
                             ps.setBoolean(8, kvEntity.getBooleanValue());
+                            ps.setBoolean(14, kvEntity.getBooleanValue());
                         } else {
                             ps.setNull(8, Types.BOOLEAN);
+                            ps.setNull(14, Types.BOOLEAN);
                         }
 
                         ps.setString(9, replaceNullChars(kvEntity.getJsonValue()));
+                        ps.setString(15, replaceNullChars(kvEntity.getJsonValue()));
 
                         ps.setLong(10, kvEntity.getLastUpdateTs());
+                        ps.setLong(16, kvEntity.getLastUpdateTs());
                     }
 
                     @Override

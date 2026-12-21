@@ -42,6 +42,7 @@ import org.thingsboard.server.dao.sql.ScheduledLogExecutorComponent;
 import org.thingsboard.server.dao.sql.TbSqlBlockingQueueParams;
 import org.thingsboard.server.dao.sql.TbSqlBlockingQueueWrapper;
 import org.thingsboard.server.dao.sqlts.insert.sql.SqlPartitioningRepository;
+import org.thingsboard.server.dao.util.PostgresSqlDao;
 import org.thingsboard.server.dao.util.SqlDao;
 
 import javax.annotation.PostConstruct;
@@ -60,6 +61,7 @@ import java.util.function.Function;
 @Slf4j
 @Component
 @SqlDao
+@PostgresSqlDao
 public class JpaBaseEventDao implements EventDao {
 
     @Autowired

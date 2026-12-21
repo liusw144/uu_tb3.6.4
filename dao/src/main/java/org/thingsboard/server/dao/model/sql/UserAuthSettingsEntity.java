@@ -45,7 +45,6 @@ import java.util.UUID;
 public class UserAuthSettingsEntity extends BaseSqlEntity<UserAuthSettings> implements BaseEntity<UserAuthSettings> {
 
     @Column(name = ModelConstants.USER_AUTH_SETTINGS_USER_ID_PROPERTY, nullable = false, unique = true)
-    @Type(type = "uuid-char")
     private UUID userId;
     @Type(type = "json")
     @Column(name = ModelConstants.USER_AUTH_SETTINGS_TWO_FA_SETTINGS)
