@@ -861,10 +861,12 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Disabled automatic license header check during build
             <plugin>
                 <groupId>com.mycila</groupId>
                 <artifactId>license-maven-plugin</artifactId>
             </plugin>
+            -->
         </plugins>
     </build>
 

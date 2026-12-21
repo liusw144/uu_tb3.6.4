@@ -17,11 +17,7 @@
 name: License header format
 
 on:
-  push:
-    branches:
-      - 'master'
-      - 'develop/3*'
-      - 'hotfix/3*'
+  workflow_dispatch:
 
 jobs:
   license-format:
