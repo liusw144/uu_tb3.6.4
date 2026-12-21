@@ -17,7 +17,7 @@
 -- Pure MySQL views (zero stored functions; alarm atomic operations are handled
 -- transactionally in Java via MySqlAlarmAtomicOperations).
 
-CREATE OR REPLACE VIEW device_info_active_attribute_view AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW device_info_active_attribute_view AS
 SELECT d.*,
        c.title AS customer_title,
        CASE
@@ -35,7 +35,7 @@ FROM device d
                        AND da.attribute_type = 'SERVER_SCOPE'
                        AND da.attribute_key = 'active';
 -- STATEMENT --
-CREATE OR REPLACE VIEW device_info_active_ts_view AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW device_info_active_ts_view AS
 SELECT d.*,
        c.title AS customer_title,
        CASE
@@ -51,10 +51,10 @@ FROM device d
                    ON dt.entity_id = d.id
                        AND dt.`key` = (SELECT key_id FROM ts_kv_dictionary WHERE `key` = 'active');
 -- STATEMENT --
-CREATE OR REPLACE VIEW device_info_view AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW device_info_view AS
 SELECT * FROM device_info_active_attribute_view;
 -- STATEMENT --
-CREATE OR REPLACE VIEW alarm_info AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW alarm_info AS
 SELECT a.*,
        (CASE
             WHEN a.acknowledged = 1 AND a.cleared = 1 THEN 'CLEARED_ACK'
@@ -96,7 +96,7 @@ SELECT a.*,
 FROM alarm a
          LEFT JOIN tb_user u ON u.id = a.assignee_id;
 -- STATEMENT --
-CREATE OR REPLACE VIEW widget_type_info_view AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW widget_type_info_view AS
 SELECT t.*,
        CASE
            WHEN t.descriptor IS NOT NULL AND JSON_VALID(t.descriptor)

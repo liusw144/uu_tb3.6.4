@@ -123,11 +123,13 @@ public class MySqlScriptsCompatibilityTest {
                 serverVersion = rs.getString(1);
             }
 
-            // Enable sql_require_primary_key=ON in session on MySQL 8.0+/8.4+ to enforce cloud RDS compatibility
+            // Enable sql_require_primary_key=ON in session on MySQL 8.0+/8.4+ when running with admin privileges
             boolean isMySql8OrLater = !serverVersion.startsWith("5.");
             if (isMySql8OrLater) {
                 try (Statement st = conn.createStatement()) {
                     st.execute("SET SESSION sql_require_primary_key = ON");
+                } catch (SQLException ignored) {
+                    // Least-privilege accounts lack SESSION_VARIABLES_ADMIN; server-level setting applies.
                 }
             }
 

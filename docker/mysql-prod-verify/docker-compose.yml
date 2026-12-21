@@ -1,0 +1,54 @@
+#
+# Copyright © 2016-2024 The Thingsboard Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+services:
+  mysql-prod:
+    image: "mysql:${MYSQL_VERSION:-8.4.8}"
+    container_name: "tb-mysql-prod-verify"
+    restart: "no"
+    ports:
+      - "127.0.0.1:${MYSQL_VERIFY_PORT:-13306}:3306"
+    mem_limit: 2g
+    cpus: 2.0
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-root_admin_pass}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-thingsboard}"
+    command:
+      - "--lower-case-table-names=0"
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+      - "--transaction-isolation=READ-COMMITTED"
+      - "--log-bin=mysql-bin"
+      - "--binlog-format=ROW"
+      - "--log-bin-trust-function-creators=0"
+      - "--server-id=1"
+      - "--slow-query-log=1"
+      - "--long-query-time=1"
+      - "--innodb-buffer-pool-size=1G"
+      - "--max-connections=300"
+    volumes:
+      # Use Docker Named Volume (Linux ext4 inside WSL2) — NEVER Windows bind mount — for realistic I/O!
+      - mysql-prod-verify-data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  mysql-prod-verify-data:
